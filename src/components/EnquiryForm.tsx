@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
-import { checkPerson, EMPTY_PERSON, enquiryText, type Person, sendRequest, SERVICES, whatsapp } from '../lib'
+import { checkPerson, EMPTY_PERSON, type Person, SERVICES, useRequest } from '../lib'
+import Sent from './Sent'
 
 type FieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'name' | 'value'> & { name: string; label: string; value: string; onValue: (v: string) => void; error?: string }
 export function Field({ label, onValue, error, ...props }: FieldProps) {
@@ -17,7 +18,7 @@ export default function EnquiryForm() {
   const [v, setV] = useState<Person>(EMPTY_PERSON)
   const [tried, setTried] = useState(false)
   const errors = tried ? checkPerson(v) : {}
-  const [state, setState] = useState<{ at: 'idle' | 'sending' } | { at: 'failed'; error: string } | { at: 'sent'; ref: string }>({ at: 'idle' })
+  const { state, send, pretend } = useRequest()
   const [trap, setTrap] = useState('')
   const form = useRef<HTMLFormElement>(null)
   const set = (k: keyof Person) => (value: string) => setV((old) => ({ ...old, [k]: value }))
@@ -28,21 +29,11 @@ export default function EnquiryForm() {
     setTried(true)
     const first = Object.keys(bad)[0]
     if (first) { (form.current?.elements.namedItem(first) as HTMLElement | null)?.focus(); return }
-    if (trap) return setState({ at: 'sent', ref: '' })
-    setState({ at: 'sending' })
-    const r = await sendRequest(v)
-    setState('ref' in r ? { at: 'sent', ref: r.ref } : { at: 'failed', error: r.error })
+    if (trap) return pretend()
+    await send(v)
   }
 
-  if (state.at === 'sent')
-    return (
-      <div className="panel light" role="status">
-        <h2>Message sent</h2>
-        {state.ref && <p className="ref">Your reference is <b>{state.ref}</b></p>}
-        <p>We will contact you on {v.phone}.</p>
-        <a className="btn red" href={whatsapp(enquiryText(v, undefined, undefined, state.ref))} target="_blank" rel="noreferrer">Send it on WhatsApp too</a>
-      </div>
-    )
+  if (state.at === 'sent') return <div className="panel light" role="status"><Sent saved={state.ref} url={state.url} phone={v.phone} /></div>
   return (
     <form ref={form} className="panel light form" onSubmit={submit} noValidate>
       <h2 className="wide">Send a message</h2>
@@ -54,8 +45,7 @@ export default function EnquiryForm() {
       </label>
       <label className="field wide"><span>Message</span><textarea name="message" rows={5} maxLength={2000} value={v.message} onChange={(e) => set('message')(e.target.value)} /></label>
       <label className="trap" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
-      <div className="wide row"><button className="btn red" disabled={state.at === 'sending'}>{state.at === 'sending' ? 'Sending' : 'Send message'}</button></div>
-      {state.at === 'failed' && <p className="wide error" role="alert">{state.error}</p>}
+      <div className="wide row"><button className="btn red" disabled={state.at === 'sending'}>{state.at === 'sending' ? 'Opening WhatsApp' : 'Send on WhatsApp'}</button></div>
     </form>
   )
 }

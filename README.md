@@ -1,6 +1,6 @@
 # ISB Rent A Car website
 
-Five pages (Home, Fleet, Services, Gallery, Contact), a page for each car, a three-step booking at `/book`, and an admin page at `/admin`.
+Five pages (Home, Fleet, Services, Gallery, Contact), a page for each car, a three-step booking at `/book`, and a dashboard at `/admin`.
 Built with React, TypeScript, three.js and Supabase.
 
     npm install
@@ -10,7 +10,7 @@ Built with React, TypeScript, three.js and Supabase.
 
 ## How it works
 
-- Cars, prices and enquiries live in Supabase. `src/data/cars.json` is a copy used only if the database cannot be reached.
+- Cars, prices and enquiries live in Supabase. `src/data/cars.json` is a copy used only if the database cannot be reached and the visitor has not been here before.
 - `src/three/car.ts` builds the 3D cars in code, one per body type. `public/models` holds pictures of them, shown for any car without a photo.
 - `supabase/migrations` holds the database schema and `supabase/seed.sql` the first car list.
 - `vercel.json` sets the security headers. On another host, set the same ones there.
@@ -18,14 +18,20 @@ Built with React, TypeScript, three.js and Supabase.
 - `src/style.css` starts with the design system: colours, type, radii, spacing and timings are variables, and `.light` switches a section to the light palette.
 - A visitor's trip (place, dates, times, passengers) is kept in `TripContext` and follows them from the search bar to the fleet, the car and the booking.
 - Prices: `quote()` in `src/lib.ts` and `private.price_enquiry()` in the database use the same rule. The database works out the stored estimate itself.
-- Booked dates: set a request to "booked" in the admin page and the site marks that car as taken on those dates. "How many you have" sets how many bookings it takes. Bookings made by phone are not known to the site unless they are entered as a request.
+- Booked dates: set a request to "booked" on the dashboard and the site marks that car as taken on those dates. "How many you have" sets how many bookings it takes. Bookings made by phone are not known to the site unless they are entered as a request.
 
 ## Publish
 
 - GitHub Pages: `npm run build:pages`, then push the contents of `dist/` to the `gh-pages` branch. `scripts/pages.mjs` writes a page for every address, because Pages cannot rewrite them.
 - Vercel or your own domain: `npm run build`. `vercel.json` already holds the settings.
 
-## Make someone an admin
+## Dashboard
 
-1. In Supabase, open Authentication, then Users, and add the person with an email and password.
-2. In the SQL editor, run: `insert into private.admins (user_id) select id from auth.users where email = 'their email';`
+- `/admin` has four parts: bookings, cars, the WhatsApp number with the social pages, and people. A saved change is live at once. Visitors with the site already open get it when they come back to the tab or open it again.
+- Every request is saved, then opens WhatsApp to the number set on the dashboard. The customer still has to press send there.
+- Uploaded photos are resized in the browser and stored in two sizes in the `photos` bucket. Pictures with a see-through background are placed on the studio floor.
+- People join with a one-time link made under "People". `supabase/functions/admin-signup` turns it into an account. For the first admin, or if everyone is locked out, make a link in the Supabase SQL editor and open `/admin#invite=` followed by the code:
+
+      with c as (select encode(extensions.gen_random_bytes(20), 'hex') code),
+           i as (insert into private.admin_invites (code_hash) select private.invite_hash(code) from c)
+      select code from c;

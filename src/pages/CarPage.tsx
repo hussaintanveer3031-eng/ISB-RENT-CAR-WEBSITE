@@ -5,7 +5,7 @@ import Spin from '../components/Spin'
 import Studio, { Stand } from '../components/Studio'
 import { When } from '../components/TripFields'
 import { CarCard, Carousel, Reveal, VIEWS } from '../components/ui'
-import { askAbout, isCutout, nowInPakistan, pkr, priceLabel, render, thumb, useBooked, useCars, useTitle, useTrip } from '../lib'
+import { askAbout, isCutout, nowInPakistan, pkr, priceLabel, render, thumb, useBooked, useBusiness, useCars, useTitle, useTrip } from '../lib'
 import type { View } from '../three/CarStage'
 
 const CarStage = lazy(() => import('../three/CarStage'))
@@ -29,6 +29,7 @@ export default function CarPage() {
   const { slug } = useParams()
   const go = useNavigate()
   const cars = useCars()
+  const { chat } = useBusiness()
   const { trip } = useTrip()
   const booked = useBooked(trip)
   const car = cars?.find((c) => c.slug === slug)
@@ -92,7 +93,7 @@ export default function CarPage() {
           <Estimate car={car} />
           {isBooked && <p className="notice" role="status">This car is already booked on these dates. Try other dates, or send the request and we will suggest a similar car.</p>}
           <button type="button" className="btn red" onClick={book}>Continue to booking</button>
-          <a className="btn" href={askAbout(car)} target="_blank" rel="noreferrer">Ask on WhatsApp</a>
+          <a className="btn" href={chat(askAbout(car))} target="_blank" rel="noreferrer">Ask on WhatsApp</a>
           <p className="muted">Nothing is charged on this site. We confirm the car and the price with you first.</p>
         </aside>
       </div>

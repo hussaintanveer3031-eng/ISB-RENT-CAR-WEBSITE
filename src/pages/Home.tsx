@@ -4,13 +4,14 @@ import Showroom from '../components/Showroom'
 import { TripSearch } from '../components/TripFields'
 import TypePanels from '../components/TypePanels'
 import { Arrow, CarCard, Carousel, Faq, Reveal, Steps } from '../components/ui'
-import { BUSINESS, pkr, SERVICES, useCars, useTitle } from '../lib'
+import { isCutout, pkr, SERVICES, useBusiness, useCars, useTitle } from '../lib'
 
 const FloatingFleet = lazy(() => import('../three/FloatingFleet'))
 
 export default function Home() {
   useTitle('')
   const cars = useCars()
+  const { phone, tel } = useBusiness()
   const hero = useRef<HTMLElement>(null)
   const copy = useRef<HTMLDivElement>(null)
 
@@ -32,7 +33,7 @@ export default function Home() {
   const featured = cars?.filter((c) => c.featured) ?? []
   const lowest = cars && Math.min(...cars.flatMap((c) => c.price_day ?? []))
   const makes = [...new Set(cars?.map((c) => c.make))]
-  const last = cars?.find((c) => c.slug === 'land-cruiser-v8' && c.photo_rear) ?? cars?.find((c) => c.photo_rear)
+  const last = cars?.find((c) => c.slug === 'land-cruiser-v8' && isCutout(c.photo_rear)) ?? cars?.find((c) => isCutout(c.photo_rear))
   return (
     <>
       <section className="hero" ref={hero}>
@@ -85,7 +86,7 @@ export default function Home() {
         {last && <Reveal className="last-car"><img src={last.photo_rear!} alt="" loading="lazy" width="1800" height="1080" /></Reveal>}
         <Reveal className="wrap">
           <h2>Tell us the dates. We will tell you the car.</h2>
-          <div className="row"><Link className="btn red" to="/book" viewTransition>Book a car</Link><a className="btn" href={`tel:+${BUSINESS.whatsapp}`}>Call {BUSINESS.phoneLabel}</a></div>
+          <div className="row"><Link className="btn red" to="/book" viewTransition>Book a car</Link><a className="btn" href={tel}>Call {phone}</a></div>
         </Reveal>
       </section>
     </>

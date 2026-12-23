@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Estimate from '../components/Estimate'
 import { Field } from '../components/EnquiryForm'
+import Sent from '../components/Sent'
+import { Brand } from '../components/Social'
 import { TripFields } from '../components/TripFields'
 import { specsOf } from '../components/ui'
 import {
-  BUSINESS, CATEGORIES, checkPerson, checkTrip, cover, daysLabel, EMPTY_PERSON, enquiryText, fits, nowInPakistan, type Person, pkr, priceLabel, quote, sendRequest,
-  SERVICES, tripDays, useBooked, useCars, useTitle, useTrip, whatsapp, whenLabel,
+  CATEGORIES, checkPerson, checkTrip, cover, daysLabel, EMPTY_PERSON, fits, nowInPakistan, type Person, pkr, priceLabel, quote,
+  SERVICES, tripDays, useBooked, useBusiness, useCars, useRequest, useTitle, useTrip, whenLabel,
 } from '../lib'
 
 const STEPS = ['Your trip', 'Your car', 'Your details'] as const
@@ -21,7 +23,8 @@ export default function Book() {
   const [tried, setTried] = useState(0)
   const [trap, setTrap] = useState('')
   const [type, setType] = useState('')
-  const [state, setState] = useState<{ at: 'idle' | 'sending' } | { at: 'failed'; error: string } | { at: 'sent'; ref: string }>({ at: 'idle' })
+  const { state, send, pretend } = useRequest()
+  const { phone, tel } = useBusiness()
   const form = useRef<HTMLFormElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -58,10 +61,8 @@ export default function Book() {
     if (step === 2) return to(3)
     const bad = checkPerson(person)
     if (focusBad(bad)) return
-    if (trap) return setState({ at: 'sent', ref: '' })
-    setState({ at: 'sending' })
-    const r = await sendRequest(person, trip, car)
-    setState('ref' in r ? { at: 'sent', ref: r.ref } : { at: 'failed', error: r.error })
+    if (trap) return pretend()
+    await send(person, trip, car)
   }
   const set = (k: keyof Person) => (v: string) => setPerson((old) => ({ ...old, [k]: v }))
 
@@ -86,13 +87,8 @@ export default function Book() {
       <div className="page wrap">
         <div className="book">
           <div className="stack loose" role="status">
-            <h1 ref={title} tabIndex={-1}>Request sent</h1>
-            {state.ref && <p className="ref">Your reference is <b>{state.ref}</b></p>}
-            <p className="lead">We will contact you on {person.phone} to confirm the car and the price. The booking is final only once we confirm it.</p>
-            <div className="row">
-              <a className="btn red" href={whatsapp(enquiryText(person, trip, car, state.ref))} target="_blank" rel="noreferrer">Send it on WhatsApp too</a>
-              <Link className="btn" to="/fleet" viewTransition>Back to the fleet</Link>
-            </div>
+            <Sent saved={state.ref} url={state.url} phone={person.phone} title={title} />
+            <Link className="link" to="/fleet" viewTransition>Back to the fleet</Link>
           </div>
           {summary}
         </div>
@@ -138,11 +134,10 @@ export default function Book() {
             <label className="trap" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
           </div>}
           <div className="row book-go">
-            <button className="btn red" disabled={state.at === 'sending'}>{step < 3 ? 'Continue' : state.at === 'sending' ? 'Sending' : 'Send request'}</button>
+            <button className="btn red" disabled={state.at === 'sending'}>{step < 3 ? 'Continue' : state.at === 'sending' ? 'Opening WhatsApp' : <><Brand name="whatsapp" /> Book on WhatsApp</>}</button>
             {step > 1 && <button type="button" className="btn" onClick={() => to(step - 1)}>Back</button>}
           </div>
-          {state.at === 'failed' && <p className="error" role="alert">{state.error}</p>}
-          <p className="muted">Nothing is charged on this site. Prefer to talk? Call <a href={`tel:+${BUSINESS.whatsapp}`}>{BUSINESS.phoneLabel}</a>.</p>
+          <p className="muted">Nothing is charged on this site. Prefer to talk? Call <a href={tel}>{phone}</a>.</p>
         </form>
         {summary}
       </div>

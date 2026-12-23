@@ -1,9 +1,9 @@
 import Lenis from 'lenis'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Route, Routes, ScrollRestoration } from 'react-router-dom'
 import Footer from './components/Footer'
 import Header from './components/Header'
-import { type Car, CarsContext, loadCars, reducedMotion, savedTrip, storeTrip, type Trip, TripContext } from './lib'
+import { BUSINESS, loadSite, reducedMotion, savedTrip, type Site, SiteContext, storeTrip, type Trip, TripContext } from './lib'
 import Book from './pages/Book'
 import CarPage from './pages/CarPage'
 import Contact from './pages/Contact'
@@ -16,18 +16,28 @@ import Services from './pages/Services'
 const Admin = lazy(() => import('./pages/Admin'))
 
 export default function App() {
-  const [cars, setCars] = useState<Car[] | null>(null)
+  const [site, setSite] = useState<Site | null>(null)
+  // Keep the old object when nothing changed, so the 3D scenes do not restart.
+  const reload = useCallback(async () => { const next = await loadSite(); setSite((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next)) }, [])
   const [trip, setAll] = useState<Trip>(savedTrip)
   const setTrip = useCallback((patch: Partial<Trip>) => setAll((old) => ({ ...old, ...patch })), [])
   useEffect(() => storeTrip(trip), [trip])
-  useEffect(() => { void loadCars().then(setCars) }, [])
+  // Load on opening, and again when someone comes back to a tab they left open, so they see today's prices.
+  useEffect(() => {
+    void reload()
+    let at = Date.now()
+    const back = () => { if (!document.hidden && Date.now() - at > 60_000) { at = Date.now(); void reload() } }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [reload])
+  const shared = useMemo(() => ({ cars: site?.cars ?? null, business: site?.business ?? BUSINESS, reload }), [site, reload])
   useEffect(() => {
     if (reducedMotion()) return
     const lenis = new Lenis({ autoRaf: true, lerp: 0.12, anchors: true })
     return () => lenis.destroy()
   }, [])
   return (
-    <CarsContext value={cars}>
+    <SiteContext value={shared}>
       <TripContext value={{ trip, setTrip }}>
         <a className="skip" href="#main">Skip to content</a>
         <Header />
@@ -50,6 +60,6 @@ export default function App() {
         <Footer />
         <ScrollRestoration getKey={(l) => (l.pathname === '/fleet' ? l.pathname : l.key)} />
       </TripContext>
-    </CarsContext>
+    </SiteContext>
   )
 }

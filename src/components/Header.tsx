@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { asset, BUSINESS, CATEGORIES, cover, useCars, whatsapp } from '../lib'
+import { asset, CATEGORIES, cover, useBusiness, useCars } from '../lib'
+import Social from './Social'
 import { Chevron } from './ui'
 
 const NAV = [['/services', 'Services'], ['/gallery', 'Gallery'], ['/contact', 'Contact']] as const
 
 export default function Header() {
   const cars = useCars()
+  const { chat, phone, tel } = useBusiness()
   const { pathname, search } = useLocation()
   const [open, setOpen] = useState(false)
   const [drop, setDrop] = useState(false)
@@ -59,12 +61,13 @@ export default function Header() {
           </div>
         </div>
         {NAV.map(([to, label]) => <NavLink key={to} to={to} viewTransition>{label}</NavLink>)}
-        <p className="nav-foot">
-          <a className="btn" href={whatsapp('Hello ISB Rent A Car, I would like to book a car.')} target="_blank" rel="noreferrer">WhatsApp</a>
-          <a className="btn" href={`tel:+${BUSINESS.whatsapp}`}>Call</a>
-        </p>
+        <div className="nav-foot">
+          <Social />
+          <a className="btn" href={chat('Hello ISB Rent A Car, I would like to book a car.')} target="_blank" rel="noreferrer">WhatsApp</a>
+          <a className="btn" href={tel}>Call</a>
+        </div>
       </nav>
-      <a className="header-tel" href={`tel:+${BUSINESS.whatsapp}`}>{BUSINESS.phoneLabel}</a>
+      <a className="header-tel" href={tel}>{phone}</a>
       <Link className="btn red small" to="/book" viewTransition>Book a car</Link>
       <button type="button" className="menu" aria-expanded={open} aria-controls="nav" aria-label="Menu" onClick={() => { setOpen(!open); setDrop(false) }}><i /><i /></button>
     </header>

@@ -9,18 +9,22 @@ export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_KEY ?? 'sb_publishable_tSxddqH7cd19tduW5Ij_hQ_btg8oABB',
 )
 
-export const BUSINESS = {
-  name: 'ISB Rent A Car',
+export const SOCIAL = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['youtube', 'YouTube'], ['tiktok', 'TikTok'], ['x', 'X (Twitter)'], ['snapchat', 'Snapchat'], ['linkedin', 'LinkedIn']] as const
+/** One row in the database, edited on the dashboard. The number is digits only, with the country code. */
+export interface Business extends Record<(typeof SOCIAL)[number][0], string | null> { whatsapp: string; address: string }
+/** Used until the live details arrive, and if the database is down. */
+export const BUSINESS: Business = {
   whatsapp: '923124891113',
-  phoneLabel: '+92 312 4891113',
   address: 'Office 201, 2nd Floor, Chinar Plaza, D, Main PWD Road, PWD Housing Society, Islamabad 45710',
-  mapUrl: 'https://www.google.com/maps/search/?api=1&query=ISB+Rent+A+Car+PWD+Islamabad',
-  social: [
-    ['Facebook', 'https://www.facebook.com/isbrentacar.pk'],
-    ['Instagram', 'https://www.instagram.com/islamabad_rent_a_car'],
-    ['YouTube', 'https://youtube.com/channel/UCU_TywujCjVx2gtF_eY3o2w'],
-  ] as const,
+  facebook: 'https://www.facebook.com/isbrentacar.pk', instagram: 'https://www.instagram.com/islamabad_rent_a_car', youtube: 'https://youtube.com/channel/UCU_TywujCjVx2gtF_eY3o2w',
+  tiktok: null, x: 'https://twitter.com/rent_islamabad', snapchat: 'https://www.snapchat.com/add/isbrentacar.pk', linkedin: 'https://www.linkedin.com/in/islamabad-rent-a-car-8a83a2209',
 }
+export const BUSINESS_COLUMNS = `whatsapp,address,${SOCIAL.map(([k]) => k).join(',')}`
+
+/** A number as people type it here (0312 1234567) in the form WhatsApp needs (923121234567). */
+export const waNumber = (phone: string) => phone.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '92')
+export const phoneLabel = (n: string) => (/^92\d{10}$/.test(n) ? `+92 ${n.slice(2, 5)} ${n.slice(5)}` : `+${n}`)
+export const whatsapp = (number: string, text: string) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`
 
 export const CATEGORIES = ['Hatchback', 'Sedan', 'SUV', 'Pickup', 'Van', 'Coaster', 'Luxury'] as const
 export const SERVICES = [
@@ -62,28 +66,49 @@ export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/
 const own = (src: string | null | undefined) => (src?.startsWith('/') ? asset(src) : (src ?? null))
 /** The database keeps shipped photos as "/cars/...", so point them at wherever the site is hosted. */
 export const localPhotos = (c: Car): Car => ({ ...c, photo_front: own(c.photo_front), photo_side: own(c.photo_side), photo_rear: own(c.photo_rear), photo_cutout: own(c.photo_cutout), spin: c.spin?.map(asset) ?? null })
-/** Shipped photos are transparent cut-outs. Uploaded ones are ordinary pictures on a full web address. */
-export const isCutout = (src: string | null | undefined): src is string => Boolean(src?.startsWith('/'))
+/** Shipped photos are transparent cut-outs, and so are uploads the dashboard marked "-cut-". Other uploads are ordinary pictures. */
+export const isCutout = (src: string | null | undefined): src is string => Boolean(src && (src.startsWith('/') || /-cut-\d+\.\w+$/.test(src)))
 
 export const BUNDLED = (bundled as Car[]).map(localPhotos)
 export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,price_week,price_month,photo_front,photo_side,photo_rear,photo_cutout,spin,transmission,fuel,features,units,featured,active,sort'
 
-/** Live cars from the database. The copy shipped with the site keeps it working if the database is down. */
-export async function loadCars(): Promise<Car[]> {
-  const query = supabase.from('cars').select(CAR_COLUMNS).eq('active', true).order('sort').abortSignal(AbortSignal.timeout(6000))
-  const { data, error } = await query
-  if (error || !data) return BUNDLED
-  return (data as Car[]).map(localPhotos)
+export interface Site { cars: Car[]; business: Business }
+const SITE_KEY = 'isb-site'
+const lastSite = (): Site => {
+  try { return { cars: BUNDLED, business: BUSINESS, ...(JSON.parse(localStorage.getItem(SITE_KEY) ?? '{}') as Partial<Site>) } } catch { return { cars: BUNDLED, business: BUSINESS } }
+}
+/** Live cars and business details. If the database is down, the last ones this visitor saw, or the copy shipped with the site. */
+export async function loadSite(): Promise<Site> {
+  const signal = AbortSignal.timeout(6000)
+  const [c, b] = await Promise.all([
+    supabase.from('cars').select(CAR_COLUMNS).eq('active', true).order('sort').order('id').abortSignal(signal),
+    supabase.from('settings').select(BUSINESS_COLUMNS).abortSignal(signal).maybeSingle(),
+  ])
+  const last = lastSite()
+  const site = { cars: c.data ? (c.data as Car[]).map(localPhotos) : last.cars, business: (b.data as Business | null) ?? last.business }
+  if (c.data) try { localStorage.setItem(SITE_KEY, JSON.stringify(site)) } catch { /* private mode */ }
+  return site
 }
 
-export const CarsContext = createContext<Car[] | null>(null)
-export const useCars = () => useContext(CarsContext)
+export const SiteContext = createContext<{ cars: Car[] | null; business: Business; reload: () => Promise<void> }>({ cars: null, business: BUSINESS, reload: async () => {} })
+export const useSite = () => useContext(SiteContext)
+export const useCars = () => useSite().cars
+export function useBusiness() {
+  const { business: b } = useSite()
+  return {
+    ...b, phone: phoneLabel(b.whatsapp), tel: `tel:+${b.whatsapp}`,
+    mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`ISB Rent A Car, ${b.address}`)}`,
+    chat: (text: string) => whatsapp(b.whatsapp, text),
+    social: SOCIAL.flatMap(([key, label]) => (b[key] ? [{ key, label, url: b[key] }] : [])),
+  }
+}
 
 export const pkr = (n: number) => `Rs\u00a0${n.toLocaleString('en-PK')}`
 export const priceLabel = (c: Pick<Car, 'price_day'>) => (c.price_day ? pkr(c.price_day) : 'Price on call')
 
-/** Photos shipped with the site have a small version next to the full one; uploads do not. */
-export const thumb = (src: string) => (isCutout(src) ? src.replace(/\.webp$/, '-640.webp') : src)
+const UPLOADED = '/storage/v1/object/public/photos/'
+/** Every photo, shipped or uploaded from the dashboard, has a small version next to the full one. */
+export const thumb = (src: string) => (src.startsWith('/') || src.includes(UPLOADED) ? src.replace(/\.(webp|jpg|png)$/, '-640.$1') : src)
 
 const PAINTS = ['white', 'silver', 'graphite']
 /** A render of the car's body type, used wherever a car has no photo yet. */
@@ -93,8 +118,7 @@ export const render = (c: Pick<Car, 'shape' | 'sort'>, view: 'three' | 'front' |
 export const floating = (c: Car) => (c.photo_cutout ? thumb(c.photo_cutout) : render(c, 'three'))
 export const cover = (c: Car) => (c.photo_front ? thumb(c.photo_front) : render(c, 'three'))
 
-export const whatsapp = (text: string) => `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(text)}`
-export const askAbout = (c: Pick<Car, 'name'>) => whatsapp(`Hello ISB Rent A Car, I would like to rent the ${c.name}. Is it available?`)
+export const askAbout = (c: Pick<Car, 'name'>) => `Hello ISB Rent A Car, I would like to rent the ${c.name}. Is it available?`
 
 /** Van and coaster seating varies by layout, so an unknown number there does not rule the vehicle out. */
 export const fits = (c: Pick<Car, 'seats' | 'category'>, people: number) =>
@@ -179,13 +203,14 @@ const REF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 /** Short enough to read out on the phone. Look-alike letters and digits are left out. */
 export const makeRef = () => `ISB-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => REF[n % 32]).join('')}`
 
-export function enquiryText(person: Person, trip: Trip = EMPTY_TRIP, car?: Pick<Car, 'name'>, ref = '') {
+export function enquiryText(person: Person, trip: Trip = EMPTY_TRIP, car?: Pick<Car, 'name' | 'price_day' | 'price_week' | 'price_month'>, ref = '') {
+  const q = car && quote(car, tripDays(trip))
   const line = (label: string, v: string) => (v.trim() ? `\n${label}: ${v.trim()}` : '')
-  return `Hello ISB Rent A Car, I would like to book.${line('Reference', ref)}${line('Name', person.name)}${line('Phone', person.phone)}${line('Car', car?.name ?? '')}${line('Pick-up', [whenLabel(trip.from, trip.fromTime), trip.place].filter(Boolean).join(', '))}${line('Return', whenLabel(trip.to, trip.toTime))}${line('Destination', trip.destination)}${line('Passengers', trip.people)}${line('Service', person.service)}${line('Note', person.message)}`
+  return `Hello ISB Rent A Car, I would like to book.${line('Reference', ref)}${line('Name', person.name)}${line('Phone', person.phone)}${line('Car', car?.name ?? '')}${line('Pick-up', [whenLabel(trip.from, trip.fromTime), trip.place].filter(Boolean).join(', '))}${line('Return', whenLabel(trip.to, trip.toTime))}${line('Destination', trip.destination)}${line('Passengers', trip.people)}${line('Estimate on the site', q ? `${pkr(q.total)} for ${daysLabel(q.days)}`.replace('\u00a0', ' ') : '')}${line('Service', person.service)}${line('Note', person.message)}`
 }
 
-/** Saves the request. Returns its reference, or the message to show the visitor. */
-export async function sendRequest(person: Person, trip: Trip = EMPTY_TRIP, car?: Car): Promise<{ ref: string } | { error: string }> {
+/** Saves the request and returns its reference, or nothing if it could not be saved. */
+export async function saveRequest(person: Person, trip: Trip = EMPTY_TRIP, car?: Car): Promise<string> {
   const ref = makeRef()
   const dates = Boolean(trip.from && trip.to)
   const { error } = await supabase.from('enquiries').insert({
@@ -194,10 +219,31 @@ export async function sendRequest(person: Person, trip: Trip = EMPTY_TRIP, car?:
     pickup_location: trip.place.trim() || null, destination: trip.destination.trim() || null,
     pickup_date: trip.from || null, pickup_time: dates ? trip.fromTime : null,
     return_date: trip.to || null, return_time: dates ? trip.toTime : null, passengers: Number(trip.people) || null,
-  })
-  if (!error) return { ref }
-  // P0001 is raised by our own database rules, so its text is written for visitors.
-  return { error: error.code === 'P0001' ? error.message : `The request did not go through. Try again, or message us on WhatsApp at ${BUSINESS.phoneLabel}.` }
+  }).abortSignal(AbortSignal.timeout(6000))
+  return error ? '' : ref
+}
+
+/** Opens WhatsApp in a new tab. If the browser blocks that, it opens in this one, so a booking always gets there. */
+export function openChat(url: string) {
+  const tab = window.open(url, '_blank')
+  if (tab) tab.opener = null
+  else window.location.assign(url)
+}
+
+/** Every request goes the same way: saved for the dashboard, then written out in WhatsApp to the business. */
+export function useRequest() {
+  const { chat } = useBusiness()
+  const [state, setState] = useState<{ at: 'idle' | 'sending' } | { at: 'sent'; ref: string; url: string }>({ at: 'idle' })
+  async function send(person: Person, trip?: Trip, car?: Car) {
+    setState({ at: 'sending' })
+    const ref = await saveRequest(person, trip, car)
+    const url = chat(enquiryText(person, trip, car, ref))
+    openChat(url)
+    setState({ at: 'sent', ref, url })
+  }
+  /** Filled in by a bot: look finished, but save and open nothing. */
+  const pretend = () => setState({ at: 'sent', ref: '', url: chat('') })
+  return { state, send, pretend }
 }
 
 const TRIP_KEY = 'isb-trip'

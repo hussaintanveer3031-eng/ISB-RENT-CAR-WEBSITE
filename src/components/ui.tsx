@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useViewTransitionState } from 'react-router-dom'
-import { askAbout, type Car, cover, daysLabel, pkr, priceLabel, quote, render, thumb, tripDays, useTrip } from '../lib'
+import { askAbout, type Car, cover, daysLabel, pkr, priceLabel, quote, render, thumb, tripDays, useBusiness, useTrip } from '../lib'
+import { Brand } from './Social'
 
 const Icon = ({ d, flip = false }: { d: string; flip?: boolean }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
@@ -9,7 +10,6 @@ const Icon = ({ d, flip = false }: { d: string; flip?: boolean }) => (
 )
 export const Arrow = ({ flip = false }) => <Icon d="M5 12h14M13 6l6 6-6 6" flip={flip} />
 export const Chevron = () => <Icon d="M7 10l5 5 5-5" />
-export const Chat = () => <Icon d="M20 11.5a7.8 7.8 0 0 1-11.6 6.8L4 19.5l1.3-4.2A7.8 7.8 0 1 1 20 11.5zM8.8 11.5h.01M12.2 11.5h.01M15.6 11.5h.01" />
 
 /** Brings content in once, the first time it is scrolled to. Headings inside rise out of a mask. */
 export function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
@@ -29,6 +29,7 @@ export const specsOf = (c: Car) => [c.category, c.seats && `${c.seats} seats`, c
 
 export function CarCard({ car, booked = false }: { car: Car; booked?: boolean }) {
   const { trip } = useTrip()
+  const { chat } = useBusiness()
   const [at, setAt] = useState<number | null>(null)
   const to = `/fleet/${car.slug}`
   const opening = useViewTransitionState(to)
@@ -53,7 +54,7 @@ export function CarCard({ car, booked = false }: { car: Car; booked?: boolean })
         <div className="row">
           <Link className="btn small red" to={`/book?car=${car.slug}`} viewTransition>Book</Link>
           <Link className="btn small" to={to} viewTransition>View car</Link>
-          <a className="round small" href={askAbout(car)} target="_blank" rel="noreferrer" aria-label={`Ask about ${car.name} on WhatsApp`}><Chat /></a>
+          <a className="round small" href={chat(askAbout(car))} target="_blank" rel="noreferrer" aria-label={`Ask about ${car.name} on WhatsApp`}><Brand name="whatsapp" /></a>
         </div>
       </div>
     </article>
@@ -86,8 +87,8 @@ export function Carousel({ label, children }: { label: string; children: ReactNo
 
 const STEPS = [
   ['Choose a car', 'Compare photos, seats and daily prices, or ask us to pick one for your trip.'],
-  ['Send your dates', 'Give the pick-up place, the times and the number of passengers. You see an estimate straight away.'],
-  ['We confirm', 'We contact you to agree the car, the price and what is included.'],
+  ['Send your dates', 'Give the pick-up place, the times and the number of passengers. You see an estimate, then WhatsApp opens with everything written out.'],
+  ['We confirm', 'We reply to agree the car, the price and what is included.'],
   ['Drive', 'Collect the car at our office or at the place we agreed.'],
 ] as const
 export const Steps = () => <ol className="steps">{STEPS.map(([t, d], i) => <li key={t}><Reveal delay={i * 90}><h3>{t}</h3><p>{d}</p></Reveal></li>)}</ol>

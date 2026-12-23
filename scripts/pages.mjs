@@ -25,6 +25,7 @@ function page(path, title, description) {
 }
 
 const home = 'Rent a car in Islamabad: hatchbacks, sedans, 4x4s, vans, coasters and luxury cars, with daily prices in rupees.'
+// Prices are left out here, because the dashboard can change them at any time.
 mkdirSync('dist/fleet', { recursive: true })
 page('', '', home)
 page('fleet', 'Fleet and prices', 'Every car we rent in Islamabad, with photos, seats and daily prices in rupees.')
@@ -33,7 +34,7 @@ page('gallery', 'Gallery', 'Photos of every car in our Islamabad fleet, 360 degr
 page('contact', 'Contact', 'Call, WhatsApp or visit ISB Rent A Car on Main PWD Road, Islamabad.')
 page('book', 'Book a car', 'Send a booking request with your dates and see a price estimate in rupees.')
 page('credits', 'Photo credits', 'Who took the photos on this site, and their licences.')
-for (const c of cars) page(`fleet/${c.slug}`, c.name, `Rent the ${c.name} in Islamabad. ${c.price_day ? `Rs ${c.price_day.toLocaleString('en-PK')} a day.` : 'Price on call.'} Photos, seats and booking.`)
+for (const c of cars) page(`fleet/${c.slug}`, c.name, `Rent the ${c.name} in Islamabad. Daily price, photos, seats and booking.`)
 copyFileSync('dist/index.html', 'dist/404.html')
 copyFileSync('dist/index.html', 'dist/admin.html')
 writeFileSync('dist/.nojekyll', '')
