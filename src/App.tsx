@@ -4,6 +4,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { BUSINESS, type Car, CarsContext, loadCars, reducedMotion, whatsapp } from './lib'
 import CarPage from './pages/CarPage'
 import Contact from './pages/Contact'
+import Credits from './pages/Credits'
 import Fleet from './pages/Fleet'
 import Gallery from './pages/Gallery'
 import Home from './pages/Home'
@@ -37,7 +38,7 @@ function Footer() {
         <div><h2>Talk</h2><p><a href={`tel:+${BUSINESS.whatsapp}`}>{BUSINESS.phoneLabel}</a></p></div>
         <div><h2>Follow</h2>{BUSINESS.social.map(([n, u]) => <p key={n}><a href={u} target="_blank" rel="noreferrer">{n}</a></p>)}</div>
       </div>
-      <p className="wrap muted">© {new Date().getFullYear()} ISB Rent A Car, Islamabad</p>
+      <p className="wrap muted">© {new Date().getFullYear()} ISB Rent A Car, Islamabad. <Link to="/credits">Photo credits</Link></p>
     </footer>
   )
 }
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/services" element={<Services />} />
             <Route path="/gallery" element={<Gallery />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/credits" element={<Credits />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<div className="page wrap"><h1>Page not found</h1><p><Link className="btn" to="/fleet">See the fleet</Link></p></div>} />
           </Routes>

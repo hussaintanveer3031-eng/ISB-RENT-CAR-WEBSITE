@@ -46,13 +46,15 @@ export interface Car {
   photo_front: string | null
   photo_side: string | null
   photo_rear: string | null
+  photo_cutout?: string | null
+  spin?: string[] | null
   featured: boolean
   active: boolean
   sort: number
 }
 
 export const BUNDLED = bundled as Car[]
-export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,price_week,price_month,photo_front,photo_side,photo_rear,featured,active,sort'
+export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,price_week,price_month,photo_front,photo_side,photo_rear,photo_cutout,spin,featured,active,sort'
 
 /** Live cars from the database. The copy shipped with the site keeps it working if the database is down. */
 export async function loadCars(): Promise<Car[]> {
@@ -75,6 +77,8 @@ const PAINTS = ['white', 'silver', 'graphite']
 /** A render of the car's body type, used wherever a car has no photo yet. */
 export const render = (c: Pick<Car, 'shape' | 'sort'>, view: 'three' | 'front' | 'side' | 'rear') =>
   `/models/${c.shape}-${view}-${PAINTS[Math.round(c.sort / 10) % PAINTS.length]}.webp`
+/** The floating cars need a transparent background, so an ordinary uploaded photo is not used there. */
+export const floating = (c: Car) => (c.photo_cutout ? thumb(c.photo_cutout) : render(c, 'three'))
 export const cover = (c: Car) => (c.photo_front ? thumb(c.photo_front) : render(c, 'three'))
 
 export const whatsapp = (text: string) => `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(text)}`

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as THREE from 'three'
-import { type Car, cover, reducedMotion } from '../lib'
+import { type Car, floating, reducedMotion } from '../lib'
 import { makeRenderer } from './studio'
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
@@ -31,7 +31,7 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     order.forEach((car, i) => {
       const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
       const mesh = new THREE.Mesh(geo, mat)
-      loader.load(cover(car), (t) => {
+      loader.load(floating(car), (t) => {
         t.colorSpace = THREE.SRGBColorSpace
         t.anisotropy = 4
         mat.map = t
@@ -133,6 +133,6 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
   }, [cars, track])
 
   if (failed)
-    return <div className="float-fallback" aria-hidden="true">{cars.slice(0, 12).map((c) => <img key={c.slug} src={cover(c)} alt="" />)}</div>
+    return <div className="float-fallback" aria-hidden="true">{cars.slice(0, 12).map((c) => <img key={c.slug} src={floating(c)} alt="" />)}</div>
   return <canvas ref={canvas} className="fill" aria-hidden="true" />
 }

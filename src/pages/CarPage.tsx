@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import EnquiryForm from '../components/EnquiryForm'
+import Spin from '../components/Spin'
 import { CarCard, Carousel } from '../components/ui'
 import { askAbout, pkr, priceLabel, useCars, useTitle } from '../lib'
 import type { View } from '../three/CarStage'
@@ -12,13 +13,14 @@ export default function CarPage() {
   const { slug } = useParams()
   const cars = useCars()
   const car = cars?.find((c) => c.slug === slug)
-  const [view, setView] = useState<View>('front')
+  const [view, setView] = useState<View | 'spin'>('front')
   useTitle(car?.name ?? 'Car')
-  useEffect(() => setView('front'), [slug])
+  const hasSpin = Boolean(car?.spin)
+  useEffect(() => setView(hasSpin ? 'spin' : 'front'), [slug, hasSpin])
   if (!cars) return <div className="page" />
   if (!car) return <div className="page wrap"><h1>This car is not in the fleet</h1><p><Link className="btn" to="/fleet">See all cars</Link></p></div>
 
-  const photo = { front: car.photo_front, side: car.photo_side, rear: car.photo_rear, three: null }[view]
+  const photo = { front: car.photo_front, side: car.photo_side, rear: car.photo_rear, three: null, spin: null }[view]
   const more = cars.filter((c) => c.category === car.category && c.slug !== car.slug)
   const prices = [['Day', car.price_day], ['Week', car.price_week], ['Month', car.price_month]] as const
   return (
@@ -27,12 +29,13 @@ export default function CarPage() {
       <div className="car">
         <div>
           <div className="stage">
-            {photo ? <img key={photo} src={photo} alt={`${car.name}, ${view}`} /> : <Suspense><CarStage shape={car.shape} view={view} drag label={`3D model of a ${car.category.toLowerCase()}, ${view === 'three' ? 'drag to turn' : view}`} /></Suspense>}
+            {view === 'spin' && car.spin ? <Spin key={car.slug} frames={car.spin} name={car.name} /> : photo ? <img key={photo} src={photo} alt={`${car.name}, ${view}`} /> : <Suspense><CarStage shape={car.shape} view={view === 'spin' ? 'three' : view} drag label={`3D model of a ${car.category.toLowerCase()}, ${view === 'three' ? 'drag to turn' : view}`} /></Suspense>}
           </div>
           <div className="chips" role="group" aria-label="View">
+            {car.spin && <button type="button" aria-pressed={view === 'spin'} onClick={() => setView('spin')}>360°</button>}
             {TABS.map(([v, l]) => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>{l}</button>)}
           </div>
-          {!photo && <p className="muted">This 3D model shows the body type. The car you rent has its own trim and colour. Drag to turn it.</p>}
+          {!photo && view !== 'spin' && <p className="muted">This 3D model shows the body type. The car you rent has its own trim and colour. Drag to turn it.</p>}
         </div>
         <aside>
           <h1>{car.name}</h1>
