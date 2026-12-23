@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Arrow, CarCard, Carousel, Reveal } from '../components/ui'
+import { ScrollSpin } from '../components/Spin'
 import { BUSINESS, CATEGORIES, cover, pkr, SERVICES, useCars, useTitle } from '../lib'
 import type { Shape } from '../three/car'
 
@@ -33,6 +34,7 @@ export default function Home() {
   }, [progress])
 
   const featured = cars?.filter((c) => c.featured) ?? []
+  const real = cars?.find((c) => c.shape === shape && c.spin)
   const lowest = cars && Math.min(...cars.flatMap((c) => c.price_day ?? []))
   return (
     <>
@@ -50,9 +52,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="turn" ref={turn} aria-label="3D view of our car types">
+      <section className="turn" ref={turn} aria-label="Walk around our car types">
         <div className="pin">
-          <Suspense><CarStage shape={shape} angle={angle} label={`3D model of a ${shape}, turning as you scroll`} /></Suspense>
+          {real?.spin
+            ? <ScrollSpin key={real.slug} frames={real.spin} progress={progress} name={real.name} />
+            : cars && <Suspense><CarStage shape={shape} angle={angle} label={`3D model of a ${shape}, turning as you scroll`} /></Suspense>}
           <div className="turn-copy wrap" aria-live="off">
             {SIDES.map(([t, d], i) => <div key={t} className={i === side ? 'on' : ''}><h2>{t}</h2><p>{d}</p></div>)}
           </div>

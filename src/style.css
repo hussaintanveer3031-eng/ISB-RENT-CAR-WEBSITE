@@ -63,6 +63,8 @@ button { cursor: pointer; }
 
 .turn { height: 340svh; background: var(--bg); }
 .turn .pin { background: linear-gradient(#0a0b0d, #1c1f25 62%, #0f1114); }
+.scroll-spin { position: absolute; inset: 9rem 0 5rem; }
+.scroll-spin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .turn-copy { position: absolute; inset: 7rem 0 auto; height: 6rem; }
 .turn-copy > div { position: absolute; opacity: 0; transform: translateY(1rem); transition: opacity 0.35s, transform 0.35s; }
 .turn-copy > .on { opacity: 1; transform: none; }
