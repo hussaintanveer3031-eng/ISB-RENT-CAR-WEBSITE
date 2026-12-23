@@ -26,8 +26,8 @@ export default function Details({ say }: { say: (note: string) => void }) {
     const { data, error } = await supabase.from('settings').update(row).eq('id', true).select('id')
     setBusy(false)
     if (error || !data.length) return say('Not saved. Check your connection and try again.')
-    await reload()
     say(`Saved. Bookings now open WhatsApp to ${phoneLabel(number)}.`)
+    void reload()
   }
   return (
     <form className="editor" onSubmit={save} noValidate>
