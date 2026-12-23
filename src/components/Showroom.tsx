@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { type Car, cover, pkr, priceLabel, reducedMotion } from '../lib'
+import { type Car, cover, isCutout, pkr, priceLabel, reducedMotion } from '../lib'
 import Studio, { Stand } from './Studio'
 import { Arrow, specsOf, VIEWS } from './ui'
 
 /** Pinned while you scroll: the lights come up, then the car turns from front to side to rear. */
 export default function Showroom({ cars }: { cars: Car[] }) {
   // Only cars with a real photo from every side, starting with one that has a full turntable set.
-  const list = useMemo(() => cars.filter((c) => VIEWS.every(([k]) => c[k]?.startsWith('/cars/'))).sort((a, b) => Number(!!b.spin) - Number(!!a.spin) || Number(b.featured) - Number(a.featured) || a.sort - b.sort), [cars])
+  const list = useMemo(() => cars.filter((c) => VIEWS.every(([k]) => isCutout(c[k]))).sort((a, b) => Number(!!b.spin) - Number(!!a.spin) || Number(b.featured) - Number(a.featured) || a.sort - b.sort), [cars])
   const [slug, setSlug] = useState('')
   const car = list.find((c) => c.slug === slug) ?? list[0]
   const box = useRef<HTMLElement>(null)

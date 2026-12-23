@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && vite build --base=/ISB-RENT-CAR-WEBSITE/ && node scripts/pages.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },

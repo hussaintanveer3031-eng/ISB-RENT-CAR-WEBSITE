@@ -20,6 +20,11 @@ Built with React, TypeScript, three.js and Supabase.
 - Prices: `quote()` in `src/lib.ts` and `private.price_enquiry()` in the database use the same rule. The database works out the stored estimate itself.
 - Booked dates: set a request to "booked" in the admin page and the site marks that car as taken on those dates. "How many you have" sets how many bookings it takes. Bookings made by phone are not known to the site unless they are entered as a request.
 
+## Publish
+
+- GitHub Pages: `npm run build:pages`, then push the contents of `dist/` to the `gh-pages` branch. `scripts/pages.mjs` writes a page for every address, because Pages cannot rewrite them.
+- Vercel or your own domain: `npm run build`. `vercel.json` already holds the settings.
+
 ## Make someone an admin
 
 1. In Supabase, open Authentication, then Users, and add the person with an email and password.

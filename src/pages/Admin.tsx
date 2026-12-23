@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { type Car, CAR_COLUMNS, daysLabel, pkr, supabase, thumb, useTitle, whenLabel } from '../lib'
+import { type Car, CAR_COLUMNS, daysLabel, localPhotos, pkr, supabase, thumb, useTitle, whenLabel } from '../lib'
 
 interface Enquiry {
   id: number; name: string; phone: string; email: string | null; service: string | null; pickup_date: string | null; return_date: string | null
@@ -52,7 +52,7 @@ function Desk() {
       supabase.from('enquiries').select('id,ref,name,phone,email,service,pickup_date,pickup_time,return_date,return_time,pickup_location,destination,passengers,days,estimate_pkr,message,status,created_at,cars(name)').order('created_at', { ascending: false }).limit(200),
     ])
     if (c.error || e.error) return setNote('Could not load. Refresh the page to try again.')
-    setCars(c.data as Car[]); setList(e.data as unknown as Enquiry[])
+    setCars((c.data as Car[]).map(localPhotos)); setList(e.data as unknown as Enquiry[])
   }, [])
   useEffect(() => { void load() }, [load])
 

@@ -57,7 +57,15 @@ export interface Car {
   sort: number
 }
 
-export const BUNDLED = bundled as Car[]
+/** Files shipped with the site. The base is "/" on its own domain and "/repo-name/" on GitHub Pages. */
+export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/^\//, '')
+const own = (src: string | null | undefined) => (src?.startsWith('/') ? asset(src) : (src ?? null))
+/** The database keeps shipped photos as "/cars/...", so point them at wherever the site is hosted. */
+export const localPhotos = (c: Car): Car => ({ ...c, photo_front: own(c.photo_front), photo_side: own(c.photo_side), photo_rear: own(c.photo_rear), photo_cutout: own(c.photo_cutout), spin: c.spin?.map(asset) ?? null })
+/** Shipped photos are transparent cut-outs. Uploaded ones are ordinary pictures on a full web address. */
+export const isCutout = (src: string | null | undefined): src is string => Boolean(src?.startsWith('/'))
+
+export const BUNDLED = (bundled as Car[]).map(localPhotos)
 export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,price_week,price_month,photo_front,photo_side,photo_rear,photo_cutout,spin,transmission,fuel,features,units,featured,active,sort'
 
 /** Live cars from the database. The copy shipped with the site keeps it working if the database is down. */
@@ -65,7 +73,7 @@ export async function loadCars(): Promise<Car[]> {
   const query = supabase.from('cars').select(CAR_COLUMNS).eq('active', true).order('sort').abortSignal(AbortSignal.timeout(6000))
   const { data, error } = await query
   if (error || !data) return BUNDLED
-  return data as Car[]
+  return (data as Car[]).map(localPhotos)
 }
 
 export const CarsContext = createContext<Car[] | null>(null)
@@ -75,12 +83,12 @@ export const pkr = (n: number) => `Rs\u00a0${n.toLocaleString('en-PK')}`
 export const priceLabel = (c: Pick<Car, 'price_day'>) => (c.price_day ? pkr(c.price_day) : 'Price on call')
 
 /** Photos shipped with the site have a small version next to the full one; uploads do not. */
-export const thumb = (src: string) => (src.startsWith('/cars/') ? src.replace(/\.webp$/, '-640.webp') : src)
+export const thumb = (src: string) => (isCutout(src) ? src.replace(/\.webp$/, '-640.webp') : src)
 
 const PAINTS = ['white', 'silver', 'graphite']
 /** A render of the car's body type, used wherever a car has no photo yet. */
 export const render = (c: Pick<Car, 'shape' | 'sort'>, view: 'three' | 'front' | 'side' | 'rear') =>
-  `/models/${c.shape}-${view}-${PAINTS[Math.round(c.sort / 10) % PAINTS.length]}.webp`
+  asset(`models/${c.shape}-${view}-${PAINTS[Math.round(c.sort / 10) % PAINTS.length]}.webp`)
 /** The floating cars need a transparent background, so an ordinary uploaded photo is not used there. */
 export const floating = (c: Car) => (c.photo_cutout ? thumb(c.photo_cutout) : render(c, 'three'))
 export const cover = (c: Car) => (c.photo_front ? thumb(c.photo_front) : render(c, 'three'))

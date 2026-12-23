@@ -5,7 +5,7 @@ import Spin from '../components/Spin'
 import Studio, { Stand } from '../components/Studio'
 import { When } from '../components/TripFields'
 import { CarCard, Carousel, Reveal, VIEWS } from '../components/ui'
-import { askAbout, nowInPakistan, pkr, priceLabel, render, thumb, useBooked, useCars, useTitle, useTrip } from '../lib'
+import { askAbout, isCutout, nowInPakistan, pkr, priceLabel, render, thumb, useBooked, useCars, useTitle, useTrip } from '../lib'
 import type { View } from '../three/CarStage'
 
 const CarStage = lazy(() => import('../three/CarStage'))
@@ -50,7 +50,7 @@ export default function CarPage() {
       <section className={`car-hero ${day ? 'day' : ''}`} aria-label={`${car.name}, photos`}>
         <Studio word={car.make}>
           {view === 'spin' && car.spin ? <Spin key={car.slug} frames={car.spin} name={car.name} />
-            : photo ? <div className="swap" key={photo}>{photo.startsWith('/cars/') ? <div className="frame on"><Stand src={photo} alt={`${car.name}, ${view}`} name={view === 'front' ? 'car' : undefined} /></div> : <img className="upload" src={photo} alt={`${car.name}, ${view}`} />}</div>
+            : photo ? <div className="swap" key={photo}>{isCutout(photo) ? <div className="frame on"><Stand src={photo} alt={`${car.name}, ${view}`} name={view === 'front' ? 'car' : undefined} /></div> : <img className="upload" src={photo} alt={`${car.name}, ${view}`} />}</div>
             : <Suspense><CarStage shape={car.shape} view={view === 'spin' ? 'three' : view} drag label={`3D model of a ${car.category.toLowerCase()}, ${view === 'three' ? 'drag to turn' : view}`} /></Suspense>}
         </Studio>
         <div className="car-title wrap">

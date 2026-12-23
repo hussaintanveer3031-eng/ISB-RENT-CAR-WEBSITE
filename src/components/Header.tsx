@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { BUSINESS, CATEGORIES, cover, useCars, whatsapp } from '../lib'
+import { asset, BUSINESS, CATEGORIES, cover, useCars, whatsapp } from '../lib'
 import { Chevron } from './ui'
 
 const NAV = [['/services', 'Services'], ['/gallery', 'Gallery'], ['/contact', 'Contact']] as const
@@ -41,7 +41,7 @@ export default function Header() {
   const hover = (on: boolean) => (e: React.PointerEvent) => { if (e.pointerType === 'mouse' && window.innerWidth > 900) setDrop(on) }
   return (
     <header ref={top} className={`header ${solid || open || drop ? 'solid' : ''}`}>
-      <Link to="/" className="logo" aria-label="ISB Rent A Car, home" viewTransition><img src="/logo.svg" alt="" width="109" height="72" /></Link>
+      <Link to="/" className="logo" aria-label="ISB Rent A Car, home" viewTransition><img src={asset('logo.svg')} alt="" width="109" height="72" /></Link>
       <nav id="nav" className={open ? 'open' : ''} aria-label="Main">
         <NavLink to="/" end viewTransition>Home</NavLink>
         <div className={`drop ${drop ? 'on' : ''}`} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
