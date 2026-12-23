@@ -31,19 +31,3 @@ export default function Spin({ frames, name }: { frames: string[]; name: string 
     </div>
   )
 }
-
-/** The same turntable driven by scrolling. Frame 4 is the front of the car and frame 10 is the rear. */
-export function ScrollSpin({ frames, progress, name }: { frames: string[]; progress: () => number; name: string }) {
-  const [at, setAt] = useState(3)
-  useEffect(() => {
-    const on = () => setAt(3 + Math.round(progress() * 6))
-    on()
-    window.addEventListener('scroll', on, { passive: true })
-    return () => window.removeEventListener('scroll', on)
-  }, [progress])
-  return (
-    <div className="scroll-spin" role="img" aria-label={`${name}, turning as you scroll`}>
-      {frames.slice(3, 10).map((src, i) => <img key={src} src={src} alt="" style={{ visibility: i + 3 === at ? 'visible' : 'hidden' }} />)}
-    </div>
-  )
-}

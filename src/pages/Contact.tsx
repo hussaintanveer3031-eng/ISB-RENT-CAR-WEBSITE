@@ -1,25 +1,26 @@
-import { useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import EnquiryForm from '../components/EnquiryForm'
+import { Reveal } from '../components/ui'
 import { BUSINESS, useTitle, whatsapp } from '../lib'
 
 export default function Contact() {
-  useTitle('Contact')
-  const [p] = useSearchParams()
+  useTitle('Contact', 'Call, WhatsApp or visit ISB Rent A Car on Main PWD Road, Islamabad.')
   return (
     <div className="page wrap">
-      <h1>Contact</h1>
       <div className="split contact">
         <div>
-          <p className="lead">Message us for the fastest answer, or send the form and we will call you.</p>
-          <div className="stack">
-            <a className="btn red" href={whatsapp('Hello ISB Rent A Car, I have a question.')} target="_blank" rel="noreferrer">WhatsApp {BUSINESS.phoneLabel}</a>
-            <a className="btn" href={`tel:+${BUSINESS.whatsapp}`}>Call us</a>
+          <h1>Contact</h1>
+          <p className="lead">WhatsApp is the fastest way to reach us. If you know your dates, <Link to="/book" viewTransition>send a booking request</Link> instead.</p>
+          <div className="row">
+            <a className="btn red" href={whatsapp('Hello ISB Rent A Car, I have a question.')} target="_blank" rel="noreferrer">WhatsApp</a>
+            <a className="btn" href={`tel:+${BUSINESS.whatsapp}`}>Call {BUSINESS.phoneLabel}</a>
           </div>
-          <h2 className="h3">Office</h2>
-          <p>{BUSINESS.address}</p>
-          <p><a className="link" href={BUSINESS.mapUrl} target="_blank" rel="noreferrer">Open in Google Maps</a></p>
+          <dl>
+            <div><dt>Office</dt><dd>{BUSINESS.address}<br /><a className="link" href={BUSINESS.mapUrl} target="_blank" rel="noreferrer">Open in Google Maps</a></dd></div>
+            <div><dt>Follow</dt><dd>{BUSINESS.social.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noreferrer">{n}</a>)}</dd></div>
+          </dl>
         </div>
-        <EnquiryForm service={p.get('service') ?? ''} />
+        <Reveal><EnquiryForm /></Reveal>
       </div>
     </div>
   )

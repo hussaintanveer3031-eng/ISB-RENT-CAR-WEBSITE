@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { BUNDLED, checkEnquiry, cover, type EnquiryInput, enquiryText, filterCars, priceLabel, thumb } from './lib'
+import { BUNDLED, checkPerson, checkTrip, cover, EMPTY_PERSON, enquiryText, filterCars, fits, makeRef, nowInPakistan, priceLabel, quote, thumb, type Trip, tripDays } from './lib'
 import { existsSync } from 'node:fs'
 import { render } from './lib'
 
-const all = { category: '', query: '', sort: '', maxPrice: 0 }
-const form: EnquiryInput = { name: 'Ali', phone: '0312 1234567', email: '', car: '', service: '', pickup_date: '', return_date: '', pickup_location: '', message: '' }
+const all = { category: '', make: '', query: '', sort: '', maxPrice: 0, people: 0 }
+const person = { ...EMPTY_PERSON, name: 'Ali', phone: '0312 1234567' }
+const trip: Trip = { place: 'Airport', destination: '', from: '2026-12-24', fromTime: '10:00', to: '2026-12-27', toTime: '10:00', people: '4' }
 
 describe('fleet', () => {
   it('has 35 cars with unique slugs', () => {
@@ -36,16 +37,47 @@ describe('fleet', () => {
   })
 })
 
-describe('enquiry', () => {
-  it('accepts a minimal request', () => expect(checkEnquiry(form, '2026-12-23')).toEqual({}))
-  it('rejects bad fields', () => {
-    const e = checkEnquiry({ ...form, name: ' ', phone: 'abc', email: 'x', pickup_date: '2026-12-24', return_date: '2026-12-23' }, '2026-12-23')
-    expect(Object.keys(e).sort()).toEqual(['email', 'name', 'phone', 'return_date'])
-    expect(checkEnquiry({ ...form, pickup_date: '2026-12-22' }, '2026-12-23').pickup_date).toBeTruthy()
+describe('trip', () => {
+  it('counts 24 hour days, and a part day as a full one', () => {
+    expect(tripDays(trip)).toBe(3)
+    expect(tripDays({ ...trip, toTime: '10:30' })).toBe(4)
+    expect(tripDays({ ...trip, to: '2026-12-24', toTime: '18:00' })).toBe(1)
+    expect(tripDays({ ...trip, to: '2026-12-24' })).toBe(0)
+    expect(tripDays({ ...trip, to: '' })).toBe(0)
   })
-  it('leaves empty lines out of the WhatsApp text', () => {
-    const t = enquiryText({ ...form, car: 'Audi A3' })
+  it('adds up daily, weekly and monthly rates', () => {
+    expect(quote({ price_day: 1000, price_week: null, price_month: null }, 9)!.total).toBe(9000)
+    const q = quote({ price_day: 1000, price_week: 6000, price_month: 20000 }, 39)!
+    expect(q.lines.map((l) => l.amount)).toEqual([20000, 6000, 2000])
+    expect(q.total).toBe(28000)
+    expect(quote({ price_day: null, price_week: null, price_month: null }, 3)).toBeNull()
+  })
+  it('accepts a good trip and rejects a bad one', () => {
+    expect(checkTrip(trip, '2026-12-23T09:00')).toEqual({})
+    expect(checkTrip(trip, '2026-12-24T10:01').from).toBeTruthy()
+    expect(Object.keys(checkTrip({ ...trip, place: '', to: '2026-12-23', people: '0' }, '2026-12-23T09:00')).sort()).toEqual(['people', 'place', 'to'])
+  })
+  it('knows which cars fit the group', () => {
+    expect(fits({ seats: 5, category: 'Sedan' }, 5)).toBe(true)
+    expect(fits({ seats: 5, category: 'Sedan' }, 6)).toBe(false)
+    expect(fits({ seats: null, category: 'Van' }, 12)).toBe(true)
+    expect(filterCars(BUNDLED, { ...all, people: 7, make: 'Honda' }).map((c) => c.slug)).toEqual(['honda-brv', 'honda-brv-7-seater'])
+  })
+  it('uses Pakistan time', () => expect(nowInPakistan(new Date('2026-12-23T20:30:00Z'))).toBe('2026-12-24T01:30'))
+})
+
+describe('request', () => {
+  it('accepts a minimal person and rejects bad fields', () => {
+    expect(checkPerson(person)).toEqual({})
+    expect(Object.keys(checkPerson({ ...person, name: ' ', phone: 'abc', email: 'x' })).sort()).toEqual(['email', 'name', 'phone'])
+  })
+  it('writes a WhatsApp message without empty lines', () => {
+    const t = enquiryText(person, trip, { name: 'Audi A3' }, 'ISB-ABCDEF')
     expect(t).toContain('Car: Audi A3')
-    expect(t).not.toContain('Return date')
+    expect(t).toContain('Pick-up: Thu 24 Dec, 10:00 am, Airport')
+    expect(t).not.toContain('Destination')
+  })
+  it('makes references the database accepts', () => {
+    for (let i = 0; i < 200; i++) expect(makeRef()).toMatch(/^ISB-[A-HJ-NP-Z2-9]{6}$/)
   })
 })

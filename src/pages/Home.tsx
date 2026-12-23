@@ -1,101 +1,91 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { Arrow, CarCard, Carousel, Reveal } from '../components/ui'
-import { ScrollSpin } from '../components/Spin'
-import { BUSINESS, CATEGORIES, cover, pkr, SERVICES, useCars, useTitle } from '../lib'
-import type { Shape } from '../three/car'
+import Showroom from '../components/Showroom'
+import { TripSearch } from '../components/TripFields'
+import TypePanels from '../components/TypePanels'
+import { Arrow, CarCard, Carousel, Faq, Reveal, Steps } from '../components/ui'
+import { BUSINESS, pkr, SERVICES, useCars, useTitle } from '../lib'
 
-const CarStage = lazy(() => import('../three/CarStage'))
 const FloatingFleet = lazy(() => import('../three/FloatingFleet'))
-const TYPES: [Shape, string][] = [['sedan', 'Sedan'], ['suv', 'SUV'], ['hatch', 'Hatchback'], ['pickup', 'Pickup'], ['van', 'Van'], ['bus', 'Coaster']]
-const SIDES = [
-  ['Front', 'Walk around it before you book.'],
-  ['Side', 'See the length, the doors and the glass.'],
-  ['Rear', 'Check the boot, then choose your car.'],
-] as const
 
 export default function Home() {
   useTitle('')
   const cars = useCars()
   const hero = useRef<HTMLElement>(null)
-  const turn = useRef<HTMLElement>(null)
-  const [shape, setShape] = useState<Shape>('suv')
-  const [side, setSide] = useState(0)
+  const copy = useRef<HTMLDivElement>(null)
 
-  const progress = useCallback(() => {
-    const b = turn.current?.getBoundingClientRect()
-    return b ? Math.min(1, Math.max(0, -b.top / Math.max(1, b.height - window.innerHeight))) : 0
-  }, [])
-  const angle = useCallback(() => progress() * Math.PI, [progress])
+  // The headline and search bar step aside as the cars fly past.
   useEffect(() => {
-    const on = () => setSide(Math.min(2, Math.round(progress() * 2)))
+    const on = () => {
+      const el = copy.current
+      if (!el) return
+      const p = Math.min(1, window.scrollY / (window.innerHeight * 0.55))
+      el.style.opacity = String(1 - p)
+      el.style.transform = `translateY(${-p * 4}rem)`
+      el.inert = p > 0.9
+    }
+    on()
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
-  }, [progress])
+  }, [])
 
   const featured = cars?.filter((c) => c.featured) ?? []
-  const real = cars?.find((c) => c.shape === shape && c.spin)
   const lowest = cars && Math.min(...cars.flatMap((c) => c.price_day ?? []))
+  const makes = [...new Set(cars?.map((c) => c.make))]
+  const last = cars?.find((c) => c.slug === 'land-cruiser-v8' && c.photo_rear) ?? cars?.find((c) => c.photo_rear)
   return (
     <>
       <section className="hero" ref={hero}>
         <div className="pin">
           {cars && <Suspense><FloatingFleet cars={cars} track={hero} /></Suspense>}
-          <div className="hero-copy">
-            <h1>Every road out of Islamabad starts here</h1>
-            <p>{cars ? `${cars.length} cars` : 'Cars'}, from a city hatchback to a 4x4 or a coaster{lowest && Number.isFinite(lowest) ? `. From ${pkr(lowest)} a day.` : '.'}</p>
-            <div className="row center">
-              <Link className="btn red" to="/fleet">Choose a car <Arrow /></Link>
-              <Link className="btn" to="/contact">Request a booking</Link>
+          <div className="hero-copy" ref={copy}>
+            <div className="wrap">
+              <h1><span>Every road out of</span> <span>Islamabad starts here</span></h1>
+              <p>{cars ? `${cars.length} cars` : 'Cars'}, from a city hatchback to a 4x4 or a coaster{lowest && Number.isFinite(lowest) ? `. From ${pkr(lowest)} a day.` : '.'}</p>
+              <TripSearch />
             </div>
           </div>
         </div>
       </section>
 
-      <section className="turn" ref={turn} aria-label="Walk around our car types">
-        <div className="pin">
-          {real?.spin
-            ? <ScrollSpin key={real.slug} frames={real.spin} progress={progress} name={real.name} />
-            : cars && <Suspense><CarStage shape={shape} angle={angle} label={`3D model of a ${shape}, turning as you scroll`} /></Suspense>}
-          <div className="turn-copy wrap" aria-live="off">
-            {SIDES.map(([t, d], i) => <div key={t} className={i === side ? 'on' : ''}><h2>{t}</h2><p>{d}</p></div>)}
-          </div>
-          <div className="chips turn-types" role="group" aria-label="Car type">
-            {TYPES.map(([s, l]) => <button key={s} type="button" aria-pressed={s === shape} onClick={() => setShape(s)}>{l}</button>)}
-          </div>
+      <nav className="makes wrap" aria-label="Car makers">{makes.map((m) => <Link key={m} to={`/fleet?make=${encodeURIComponent(m)}`} viewTransition>{m}</Link>)}</nav>
+
+      {cars && <Showroom cars={cars} />}
+
+      <section className="light">
+        <div className="block wrap">
+          <Reveal className="head"><h2>Featured cars</h2><Link className="link" to="/fleet" viewTransition>All cars <Arrow /></Link></Reveal>
+          <Reveal><Carousel label="Featured cars">{featured.map((c) => <CarCard key={c.slug} car={c} />)}</Carousel></Reveal>
         </div>
       </section>
 
-      <section className="block wrap">
-        <Reveal className="head"><h2>Featured cars</h2><Link className="link" to="/fleet">All cars <Arrow /></Link></Reveal>
-        <Carousel label="Featured cars">{featured.map((c) => <CarCard key={c.slug} car={c} />)}</Carousel>
+      <section className="block">
+        <Reveal className="wrap head"><h2>Pick by type</h2></Reveal>
+        {cars && <TypePanels cars={cars} />}
       </section>
 
       <section className="block wrap">
-        <Reveal className="head"><h2>Pick by type</h2></Reveal>
-        <div className="types">
-          {CATEGORIES.map((cat) => {
-            const list = cars?.filter((c) => c.category === cat) ?? []
-            const pick = list.find((c) => c.featured) ?? list[0]
-            return pick && (
-              <Link key={cat} to={`/fleet?type=${cat}`} className="type">
-                <span><b>{cat}</b><small>{list.length} {list.length === 1 ? 'car' : 'cars'}</small></span>
-                <img src={cover(pick)} alt="" loading="lazy" />
-              </Link>
-            )
-          })}
+        <Reveal><h2>How booking works</h2></Reveal>
+        <Steps />
+      </section>
+
+      <section className="light">
+        <div className="block wrap split">
+          <Reveal><h2>What people book us for</h2><Link className="link" to="/services" viewTransition>All services <Arrow /></Link></Reveal>
+          <ul className="lines">{SERVICES.slice(0, 4).map(([t, d], i) => <li key={t}><Reveal delay={i * 60}><Link to={`/services#${encodeURIComponent(t)}`} viewTransition><b>{t}</b><span>{d}</span></Link></Reveal></li>)}</ul>
         </div>
       </section>
 
       <section className="block wrap split">
-        <Reveal><h2>What people book us for</h2><Link className="link" to="/services">All services <Arrow /></Link></Reveal>
-        <Reveal><ul className="lines">{SERVICES.slice(0, 4).map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ul></Reveal>
+        <Reveal><h2>Before you book</h2><p className="lead">Anything else, message us on WhatsApp.</p></Reveal>
+        <Faq />
       </section>
 
-      <section className="block wrap">
-        <Reveal className="cta">
+      <section className="last">
+        {last && <Reveal className="last-car"><img src={last.photo_rear!} alt="" loading="lazy" width="1800" height="1080" /></Reveal>}
+        <Reveal className="wrap">
           <h2>Tell us the dates. We will tell you the car.</h2>
-          <div className="row center"><Link className="btn red" to="/contact">Request a booking</Link><a className="btn" href={`tel:+${BUSINESS.whatsapp}`}>Call {BUSINESS.phoneLabel}</a></div>
+          <div className="row"><Link className="btn red" to="/book" viewTransition>Book a car</Link><a className="btn" href={`tel:+${BUSINESS.whatsapp}`}>Call {BUSINESS.phoneLabel}</a></div>
         </Reveal>
       </section>
     </>

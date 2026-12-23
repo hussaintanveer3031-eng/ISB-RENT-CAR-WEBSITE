@@ -20,14 +20,14 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     renderer.toneMapping = THREE.NoToneMapping
     const still = reducedMotion()
     const scene = new THREE.Scene()
-    scene.fog = new THREE.Fog('#0a0b0d', 9, 44)
+    scene.fog = new THREE.Fog('#0a0a0b', 9, 44)
     const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 140)
     const loader = new THREE.TextureLoader()
     const geo = new THREE.PlaneGeometry(1, 1)
     const items: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; angle: number; r: number; z: number; phase: number; car: Car }[] = []
 
     // Featured cars come first, so they are nearest to the camera when the page opens.
-    const order = [...cars].sort((a, b) => Number(b.featured) - Number(a.featured) || a.sort - b.sort)
+    const order = [...cars].sort((a, b) => Number(!!b.spin) - Number(!!a.spin) || Number(b.featured) - Number(a.featured) || a.sort - b.sort)
     order.forEach((car, i) => {
       const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
       const mesh = new THREE.Mesh(geo, mat)
@@ -41,7 +41,8 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
         mesh.scale.set(w, (w * height) / width, 1)
         mesh.userData.ready = true
       })
-      items.push({ mesh, angle: i * GOLDEN + 0.5, r: 3.6 + (i % 5) * 0.55 + i * 0.13, z: -4 - i * DEPTH * 0.62, phase: i * 1.7, car })
+      // One car floats close to the middle. The rest spiral away behind it.
+      items.push({ mesh, angle: i * GOLDEN + 0.5, r: i ? 3.8 + (i % 5) * 0.55 + i * 0.13 : 0, z: i ? -4.6 - i * DEPTH * 0.62 : -1.4, phase: i * 1.7, car })
       scene.add(mesh)
     })
     const far = items.length * DEPTH * 0.62
@@ -65,7 +66,8 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
       // Keep the whole spiral in view on tall phone screens.
       camera.fov = w < h ? 62 : 46
       spreadX = clamp(camera.aspect * 0.78, 0.42, 1.35); spreadY = w < h ? 1.15 : 0.72
-      camera.updateProjectionMatrix()
+      // The headline sits at the bottom, so the flight path is centred higher up.
+      camera.setViewOffset(w, h, w < h ? 0 : -w * 0.06, h * (w < h ? 0.15 : 0.17), w, h)
     }
     const clamp = THREE.MathUtils.clamp
     const move = (e: PointerEvent) => {

@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { askAbout, type Car, cover, priceLabel, render, thumb } from '../lib'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, useViewTransitionState } from 'react-router-dom'
+import { askAbout, type Car, cover, daysLabel, pkr, priceLabel, quote, render, thumb, tripDays, useTrip } from '../lib'
 
-export const Arrow = ({ flip = false }) => (
+const Icon = ({ d, flip = false }: { d: string; flip?: boolean }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
-    <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )
+export const Arrow = ({ flip = false }) => <Icon d="M5 12h14M13 6l6 6-6 6" flip={flip} />
+export const Chevron = () => <Icon d="M7 10l5 5 5-5" />
+export const Chat = () => <Icon d="M20 11.5a7.8 7.8 0 0 1-11.6 6.8L4 19.5l1.3-4.2A7.8 7.8 0 1 1 20 11.5zM8.8 11.5h.01M12.2 11.5h.01M15.6 11.5h.01" />
 
-/** Fades content in once, the first time it is scrolled to. */
-export function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+/** Brings content in once, the first time it is scrolled to. Headings inside rise out of a mask. */
+export function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -17,32 +20,40 @@ export function Reveal({ children, className = '' }: { children: ReactNode; clas
     io.observe(el)
     return () => io.disconnect()
   }, [])
-  return <div ref={ref} className={`reveal ${className}`}>{children}</div>
+  return <div ref={ref} className={`reveal ${className}`} style={{ '--delay': `${delay}ms` } as CSSProperties}>{children}</div>
 }
 
-const VIEWS = [['photo_front', 'Front', 'front'], ['photo_side', 'Side', 'side'], ['photo_rear', 'Rear', 'rear']] as const
+export const VIEWS = [['photo_front', 'Front', 'front'], ['photo_side', 'Side', 'side'], ['photo_rear', 'Rear', 'rear']] as const
 export const photosOf = (c: Car) => VIEWS.flatMap(([k, label]) => (c[k] ? [{ src: c[k]!, label }] : []))
+export const specsOf = (c: Car) => [c.category, c.seats && `${c.seats} seats`, c.transmission, c.fuel].filter(Boolean).join(', ')
 
-export function CarCard({ car }: { car: Car }) {
+export function CarCard({ car, booked = false }: { car: Car; booked?: boolean }) {
+  const { trip } = useTrip()
   const [at, setAt] = useState<number | null>(null)
+  const to = `/fleet/${car.slug}`
+  const opening = useViewTransitionState(to)
   const [key, label, view] = VIEWS[at ?? 0]!
   const src = at === null ? cover(car) : car[key] ? thumb(car[key]) : render(car, view)
+  const q = quote(car, tripDays(trip))
   return (
     <article className="card">
-      <Link to={`/fleet/${car.slug}`} className="card-photo" aria-label={`${car.name}, details`}>
-        <img src={src} alt={car[key] ? `${car.name}, ${label.toLowerCase()}` : `3D ${car.category.toLowerCase()} shown for ${car.name}, ${label.toLowerCase()}`} loading="lazy" />
-        {!car[key] && <small>3D preview</small>}
+      <Link to={to} className="card-photo" aria-label={`${car.name}, details`} viewTransition>
+        <img key={src} src={src} width="640" height="384" loading="lazy" style={opening ? { viewTransitionName: 'car' } : undefined}
+          alt={car[key] ? `${car.name}, ${label.toLowerCase()}` : `3D ${car.category.toLowerCase()} shown for ${car.name}, ${label.toLowerCase()}`} />
+        {booked ? <small className="badge">Booked on your dates</small> : !car[key] && <small>3D preview</small>}
       </Link>
       <div className="card-views" role="group" aria-label={`${car.name} view`}>
         {VIEWS.map(([k, l], i) => <button key={k} type="button" aria-pressed={i === (at ?? 0)} onClick={() => setAt(i)}>{l}</button>)}
       </div>
       <div className="card-body">
-        <h3><Link to={`/fleet/${car.slug}`}>{car.name}</Link></h3>
-        <p className="muted">{car.category}{car.seats ? `, ${car.seats} seats` : ''}</p>
+        <h3><Link to={to} viewTransition>{car.name}</Link></h3>
+        <p className="muted">{specsOf(car)}</p>
         <p className="price">{priceLabel(car)}{car.price_day && <span> / day</span>}</p>
+        {q && <p className="muted">{pkr(q.total)} for {daysLabel(q.days)}</p>}
         <div className="row">
-          <Link className="btn small" to={`/fleet/${car.slug}`}>View car</Link>
-          <a className="btn small red" href={askAbout(car)} target="_blank" rel="noreferrer">WhatsApp</a>
+          <Link className="btn small red" to={`/book?car=${car.slug}`} viewTransition>Book</Link>
+          <Link className="btn small" to={to} viewTransition>View car</Link>
+          <a className="round small" href={askAbout(car)} target="_blank" rel="noreferrer" aria-label={`Ask about ${car.name} on WhatsApp`}><Chat /></a>
         </div>
       </div>
     </article>
@@ -53,8 +64,8 @@ export function Carousel({ label, children }: { label: string; children: ReactNo
   const ref = useRef<HTMLDivElement>(null)
   const [edge, setEdge] = useState({ start: true, end: false })
   const measure = () => {
-    const el = ref.current!
-    setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8 })
+    const el = ref.current
+    if (el) setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8 })
   }
   useEffect(() => {
     const ro = new ResizeObserver(measure)
@@ -72,3 +83,22 @@ export function Carousel({ label, children }: { label: string; children: ReactNo
     </div>
   )
 }
+
+const STEPS = [
+  ['Choose a car', 'Compare photos, seats and daily prices, or ask us to pick one for your trip.'],
+  ['Send your dates', 'Give the pick-up place, the times and the number of passengers. You see an estimate straight away.'],
+  ['We confirm', 'We contact you to agree the car, the price and what is included.'],
+  ['Drive', 'Collect the car at our office or at the place we agreed.'],
+] as const
+export const Steps = () => <ol className="steps">{STEPS.map(([t, d], i) => <li key={t}><Reveal delay={i * 90}><h3>{t}</h3><p>{d}</p></Reveal></li>)}</ol>
+
+const FAQ = [
+  ['When is my booking confirmed?', 'After we contact you and agree the car, the dates and the price. Sending a request does not reserve the car by itself, and nothing is charged on this site.'],
+  ['How is the price worked out?', 'Each car has a daily rate in rupees. The estimate counts a day as 24 hours, and a part day as a full one. Cars marked “Price on call” are quoted for your trip.'],
+  ['What does the price include?', 'Ask us about a driver, fuel, tolls and the deposit. We tell you what is included before you agree to anything.'],
+  ['Will I get the car in the photo?', 'The photos show the model. The colour, trim and year of the car you receive can be different.'],
+  ['Can you bring the car to me?', 'Enter your address or the airport as the pick-up place. We will tell you if we can meet you there.'],
+] as const
+export const Faq = () => (
+  <div className="faq">{FAQ.map(([q, a]) => <details key={q} name="faq"><summary>{q}<Chevron /></summary><p>{a}</p></details>)}</div>
+)

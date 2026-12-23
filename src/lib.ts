@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import bundled from './data/cars.json'
 import type { Shape } from './three/car'
 
@@ -48,13 +48,17 @@ export interface Car {
   photo_rear: string | null
   photo_cutout?: string | null
   spin?: string[] | null
+  transmission?: string | null
+  fuel?: string | null
+  features?: string[]
+  units?: number
   featured: boolean
   active: boolean
   sort: number
 }
 
 export const BUNDLED = bundled as Car[]
-export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,price_week,price_month,photo_front,photo_side,photo_rear,photo_cutout,spin,featured,active,sort'
+export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,price_week,price_month,photo_front,photo_side,photo_rear,photo_cutout,spin,transmission,fuel,features,units,featured,active,sort'
 
 /** Live cars from the database. The copy shipped with the site keeps it working if the database is down. */
 export async function loadCars(): Promise<Car[]> {
@@ -84,11 +88,16 @@ export const cover = (c: Car) => (c.photo_front ? thumb(c.photo_front) : render(
 export const whatsapp = (text: string) => `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(text)}`
 export const askAbout = (c: Pick<Car, 'name'>) => whatsapp(`Hello ISB Rent A Car, I would like to rent the ${c.name}. Is it available?`)
 
-export interface Filters { category: string; query: string; sort: string; maxPrice: number }
+/** Van and coaster seating varies by layout, so an unknown number there does not rule the vehicle out. */
+export const fits = (c: Pick<Car, 'seats' | 'category'>, people: number) =>
+  !people || (c.seats === null ? c.category === 'Van' || c.category === 'Coaster' || people <= 4 : c.seats >= people)
+
+export interface Filters { category: string; make: string; query: string; sort: string; maxPrice: number; people: number }
 export function filterCars(cars: Car[], f: Filters) {
   const q = f.query.trim().toLowerCase()
   const out = cars.filter((c) =>
     (!f.category || c.category === f.category) &&
+    (!f.make || c.make === f.make) && fits(c, f.people) &&
     (!q || `${c.name} ${c.make} ${c.category}`.toLowerCase().includes(q)) &&
     (!f.maxPrice || (c.price_day !== null && c.price_day <= f.maxPrice)))
   // Cars priced on call have no number to compare, so they always go last.
@@ -99,25 +108,122 @@ export function filterCars(cars: Car[], f: Filters) {
   return out.sort((a, b) => a.sort - b.sort)
 }
 
-export interface EnquiryInput {
-  name: string; phone: string; email: string; car: string; service: string
-  pickup_date: string; return_date: string; pickup_location: string; message: string
+// ---- Trip, price and booking ----
+
+export interface Trip { place: string; destination: string; from: string; fromTime: string; to: string; toTime: string; people: string }
+export const EMPTY_TRIP: Trip = { place: '', destination: '', from: '', fromTime: '10:00', to: '', toTime: '10:00', people: '' }
+export const PLACES = ['ISB office, PWD Road', 'Islamabad International Airport', 'My address in Islamabad', 'My address in Rawalpindi'] as const
+
+/** Date and time in Pakistan, as YYYY-MM-DDTHH:MM, whatever the visitor's own time zone is. */
+export const nowInPakistan = (d = new Date()) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Karachi', dateStyle: 'short', timeStyle: 'short' }).format(d).replace(' ', 'T')
+
+/** Rental days: 24 hours each, and a part day counts as a full one. The database uses the same rule. */
+export function tripDays(t: Trip) {
+  if (!t.from || !t.to) return 0
+  const hours = (Date.parse(`${t.to}T${t.toTime}Z`) - Date.parse(`${t.from}T${t.fromTime}Z`)) / 36e5
+  return hours > 0 ? Math.ceil(hours / 24) : 0
 }
-export function checkEnquiry(e: EnquiryInput, today: string): Partial<Record<keyof EnquiryInput, string>> {
-  const err: Partial<Record<keyof EnquiryInput, string>> = {}
+
+export interface Quote { days: number; lines: { label: string; amount: number }[]; total: number }
+export function quote(c: Pick<Car, 'price_day' | 'price_week' | 'price_month'>, days: number): Quote | null {
+  if (!days || c.price_day === null) return null
+  const lines: Quote['lines'] = []
+  let left = days
+  for (const [size, rate, word] of [[30, c.price_month, 'month'], [7, c.price_week, 'week'], [1, c.price_day, 'day']] as const) {
+    if (!rate) continue
+    const n = Math.floor(left / size)
+    left %= size
+    if (n) lines.push({ label: `${n} ${word}${n > 1 ? 's' : ''} at ${pkr(rate)}`, amount: n * rate })
+  }
+  return { days, lines, total: lines.reduce((sum, l) => sum + l.amount, 0) }
+}
+
+export type TripErrors = Partial<Record<keyof Trip, string>>
+export function checkTrip(t: Trip, now: string): TripErrors {
+  const err: TripErrors = {}
+  if (t.place.trim().length < 3) err.place = 'Enter where you want to collect the car.'
+  if (!t.from) err.from = 'Choose a pick-up date.'
+  else if (`${t.from}T${t.fromTime}` < now) err.from = 'Choose a pick-up time that has not passed.'
+  if (!t.to) err.to = 'Choose a return date.'
+  else if (t.from && !tripDays(t)) err.to = 'Return must be after pick-up.'
+  else if (tripDays(t) > 365) err.to = 'Choose dates less than a year apart.'
+  if (!/^\d{1,2}$/.test(t.people) || Number(t.people) < 1 || Number(t.people) > 60) err.people = 'Enter a number from 1 to 60.'
+  return err
+}
+
+const dayName = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+export const timeLabel = (t: string) => `${Number(t.slice(0, 2)) % 12 || 12}:${t.slice(3)} ${Number(t.slice(0, 2)) < 12 ? 'am' : 'pm'}`
+export const whenLabel = (date: string, time: string) => (date ? `${dayName.format(new Date(`${date}T00:00Z`))}, ${timeLabel(time)}` : '')
+export const daysLabel = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
+
+export interface Person { name: string; phone: string; email: string; service: string; message: string }
+export const EMPTY_PERSON: Person = { name: '', phone: '', email: '', service: '', message: '' }
+export function checkPerson(e: Person): Partial<Record<keyof Person, string>> {
+  const err: Partial<Record<keyof Person, string>> = {}
   if (e.name.trim().length < 2) err.name = 'Enter your name.'
   if (!/^\+?[0-9 ()-]{7,20}$/.test(e.phone.trim())) err.phone = 'Enter a phone number, such as 0312 1234567.'
   if (e.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email.trim())) err.email = 'Enter an email address, such as name@example.com.'
-  if (e.pickup_date && e.pickup_date < today) err.pickup_date = 'Choose today or a later date.'
-  if (e.return_date && e.pickup_date && e.return_date < e.pickup_date) err.return_date = 'Choose a date after pick-up.'
   return err
 }
-export function enquiryText(e: EnquiryInput) {
+
+const REF = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+/** Short enough to read out on the phone. Look-alike letters and digits are left out. */
+export const makeRef = () => `ISB-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => REF[n % 32]).join('')}`
+
+export function enquiryText(person: Person, trip: Trip = EMPTY_TRIP, car?: Pick<Car, 'name'>, ref = '') {
   const line = (label: string, v: string) => (v.trim() ? `\n${label}: ${v.trim()}` : '')
-  return `Hello ISB Rent A Car, I would like to book.${line('Name', e.name)}${line('Phone', e.phone)}${line('Car', e.car)}${line('Service', e.service)}${line('Pick-up date', e.pickup_date)}${line('Return date', e.return_date)}${line('Pick-up place', e.pickup_location)}${line('Note', e.message)}`
+  return `Hello ISB Rent A Car, I would like to book.${line('Reference', ref)}${line('Name', person.name)}${line('Phone', person.phone)}${line('Car', car?.name ?? '')}${line('Pick-up', [whenLabel(trip.from, trip.fromTime), trip.place].filter(Boolean).join(', '))}${line('Return', whenLabel(trip.to, trip.toTime))}${line('Destination', trip.destination)}${line('Passengers', trip.people)}${line('Service', person.service)}${line('Note', person.message)}`
 }
 
-export function useTitle(title: string) {
-  useEffect(() => { document.title = title ? `${title} | ISB Rent A Car` : 'ISB Rent A Car | Car rental in Islamabad' }, [title])
+/** Saves the request. Returns its reference, or the message to show the visitor. */
+export async function sendRequest(person: Person, trip: Trip = EMPTY_TRIP, car?: Car): Promise<{ ref: string } | { error: string }> {
+  const ref = makeRef()
+  const dates = Boolean(trip.from && trip.to)
+  const { error } = await supabase.from('enquiries').insert({
+    ref, name: person.name.trim(), phone: person.phone.trim(), email: person.email.trim() || null,
+    service: person.service || null, message: person.message.trim() || null, car_id: car?.id ?? null,
+    pickup_location: trip.place.trim() || null, destination: trip.destination.trim() || null,
+    pickup_date: trip.from || null, pickup_time: dates ? trip.fromTime : null,
+    return_date: trip.to || null, return_time: dates ? trip.toTime : null, passengers: Number(trip.people) || null,
+  })
+  if (!error) return { ref }
+  // P0001 is raised by our own database rules, so its text is written for visitors.
+  return { error: error.code === 'P0001' ? error.message : `The request did not go through. Try again, or message us on WhatsApp at ${BUSINESS.phoneLabel}.` }
+}
+
+const TRIP_KEY = 'isb-trip'
+export function savedTrip(): Trip {
+  try {
+    const t = { ...EMPTY_TRIP, ...(JSON.parse(sessionStorage.getItem(TRIP_KEY) ?? '{}') as Partial<Trip>) }
+    return t.from && t.from < nowInPakistan().slice(0, 10) ? { ...t, from: '', to: '' } : t
+  } catch { return EMPTY_TRIP }
+}
+export const storeTrip = (t: Trip) => { try { sessionStorage.setItem(TRIP_KEY, JSON.stringify(t)) } catch { /* private mode */ } }
+export const TripContext = createContext<{ trip: Trip; setTrip: (t: Partial<Trip>) => void }>({ trip: EMPTY_TRIP, setTrip: () => {} })
+export const useTrip = () => useContext(TripContext)
+
+/** Ids of cars whose confirmed bookings overlap the trip. Empty until dates are chosen, or if the check fails. */
+export function useBooked(trip: Trip): Set<number> {
+  const [ids, setIds] = useState<Set<number>>(new Set())
+  const { from, fromTime, to, toTime } = trip
+  const valid = tripDays(trip) > 0
+  useEffect(() => {
+    if (!valid) { setIds(new Set()); return }
+    let live = true
+    void supabase.rpc('booked_cars', { from_time: `${from}T${fromTime}`, to_time: `${to}T${toTime}` }).then(({ data }) => {
+      if (live) setIds(new Set(((data ?? []) as { car_id: number }[]).map((r) => r.car_id)))
+    })
+    return () => { live = false }
+  }, [valid, from, fromTime, to, toTime])
+  return ids
+}
+
+const DESCRIPTION = 'Rent a car in Islamabad: hatchbacks, sedans, 4x4s, vans, coasters and luxury cars, with daily prices in rupees.'
+export function useTitle(title: string, description = DESCRIPTION) {
+  useEffect(() => {
+    document.title = title ? `${title} | ISB Rent A Car` : 'ISB Rent A Car | Car rental in Islamabad'
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+  }, [title, description])
 }
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
