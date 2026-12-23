@@ -17,10 +17,12 @@ interface Props {
   /** Or follow an angle that changes every frame, such as the scroll position. */
   angle?: () => number
   drag?: boolean
+  /** Put the wheels low in the frame, on the turntable drawn behind it. */
+  stand?: boolean
   label: string
 }
 
-export default function CarStage({ shape, color = '#e9eaec', view = 'three', angle, drag, label }: Props) {
+export default function CarStage({ shape, color = '#e9eaec', view = 'three', angle, drag, stand, label }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const live = useRef({ view, angle, model: null as CarModel | null, turnTo: (_: View) => {}, load: (_: Shape, __: string) => {} })
   const [failed, setFailed] = useState(false)
@@ -47,11 +49,17 @@ export default function CarStage({ shape, color = '#e9eaec', view = 'three', ang
       if (!w || !h) return
       renderer.setSize(w, h, false)
       camera.aspect = w / h
+      camera.clearViewOffset()
       camera.updateProjectionMatrix()
       const t = Math.tan(THREE.MathUtils.degToRad(12))
       dist = Math.max((len * 1.16) / 2 / (t * camera.aspect), (high * 1.7) / 2 / t) + len * 0.32
       if (controls) { controls.minDistance = dist * 0.7; controls.maxDistance = dist * 1.25 }
       place()
+      if (stand) {
+        camera.updateMatrixWorld()
+        const wheels = (1 - new THREE.Vector3(0, 0, 0).project(camera).y) / 2
+        camera.setViewOffset(w, h, 0, (wheels - 0.9) * h, w, h)
+      }
     }
     const place = () => {
       camera.position.set(Math.cos(theta) * dist, target.y + dist * 0.12, Math.sin(theta) * dist)
@@ -118,7 +126,7 @@ export default function CarStage({ shape, color = '#e9eaec', view = 'three', ang
       me.model?.dispose(); me.model = null
       env.dispose(); renderer.dispose()
     }
-  }, [drag])
+  }, [drag, stand])
 
   useEffect(() => { live.current.load(shape, color) }, [shape, drag]) // eslint-disable-line
   useEffect(() => { live.current.model?.setPaint(color) }, [color])

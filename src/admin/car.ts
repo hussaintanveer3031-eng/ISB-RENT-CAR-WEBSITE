@@ -4,7 +4,7 @@ import type { Shape } from '../three/car'
 /** The car as text, the way it sits in the form. */
 export interface Draft {
   name: string; make: string; category: string; shape: Shape; seats: string; price_day: string; price_week: string; price_month: string
-  transmission: string; fuel: string; features: string; units: string; sort: string; featured: boolean; active: boolean
+  transmission: string; fuel: string; driver: string; features: string; units: string; sort: string; featured: boolean; active: boolean
 }
 export const SHAPE_OF: Record<string, Shape> = { Hatchback: 'hatch', Sedan: 'sedan', SUV: 'suv', Pickup: 'pickup', Van: 'van', Coaster: 'bus', Luxury: 'sedan' }
 export const SHAPES: [Shape, string][] = [['hatch', 'Hatchback'], ['sedan', 'Sedan'], ['suv', 'SUV'], ['pickup', 'Pickup'], ['van', 'Van'], ['bus', 'Coaster']]
@@ -12,7 +12,7 @@ export const SHAPES: [Shape, string][] = [['hatch', 'Hatchback'], ['sedan', 'Sed
 export const toDraft = (c?: Car, last = 0): Draft => ({
   name: c?.name ?? '', make: c?.make ?? '', category: c?.category ?? 'Sedan', shape: c?.shape ?? 'sedan',
   seats: String(c?.seats ?? ''), price_day: String(c?.price_day ?? ''), price_week: String(c?.price_week ?? ''), price_month: String(c?.price_month ?? ''),
-  transmission: c?.transmission ?? '', fuel: c?.fuel ?? '', features: c?.features?.join(', ') ?? '', units: String(c?.units ?? 1),
+  transmission: c?.transmission ?? '', fuel: c?.fuel ?? '', driver: c?.driver ?? '', features: c?.features?.join(', ') ?? '', units: String(c?.units ?? 1),
   sort: String(c?.sort ?? last + 10), featured: c?.featured ?? false, active: c?.active ?? true,
 })
 
@@ -35,7 +35,7 @@ const list = (v: string) => v.split(',').map((x) => x.trim()).filter(Boolean)
 export const toRow = (d: Draft) => ({
   name: d.name.trim(), make: d.make.trim(), category: d.category, shape: d.shape, seats: num(d.seats),
   price_day: num(d.price_day), price_week: num(d.price_week), price_month: num(d.price_month),
-  transmission: d.transmission || null, fuel: d.fuel || null, features: list(d.features), units: num(d.units) ?? 1, sort: num(d.sort) ?? 100,
+  transmission: d.transmission || null, fuel: d.fuel || null, driver: d.driver || null, features: list(d.features), units: num(d.units) ?? 1, sort: num(d.sort) ?? 100,
   featured: d.featured, active: d.active,
 })
 

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { PLACES, Scene } from '../components/Places'
 import { Faq, Reveal, Steps } from '../components/ui'
 import { SERVICES, useCars, useTitle } from '../lib'
 
@@ -17,12 +18,13 @@ export default function Services() {
         <p className="lead">Tell us where you are going and how many of you there are. We will suggest the car.</p>
         <div className="services">
           {SERVICES.map(([t, d], i) => {
+            const place = PLACES.find((p) => p.service === t)
             const car = cars?.find((c) => c.slug === PICKS[i])
             return (
               <Reveal key={t} className="service-row">
-                <article className="service" id={t}>
+                <article className={`service ${place ? 'scene' : ''}`} id={t}>
                   <div><h2>{t}</h2><p>{d}</p><Link className="btn" to={`/book?service=${encodeURIComponent(t)}`} viewTransition>Book for this</Link></div>
-                  {car?.photo_front && <Link to={`/fleet/${car.slug}`} aria-label={car.name} viewTransition><img src={car.photo_front} alt={car.name} loading="lazy" width="1800" height="1080" /></Link>}
+                  {place ? <Scene place={place} sizes="(max-width: 96rem) 94vw, 90rem" /> : car?.photo_front && <Link to={`/fleet/${car.slug}`} aria-label={car.name} viewTransition><img src={car.photo_front} alt={car.name} loading="lazy" width="1800" height="1080" /></Link>}
                 </article>
               </Reveal>
             )

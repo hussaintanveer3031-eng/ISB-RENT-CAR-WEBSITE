@@ -11,7 +11,8 @@ Built with React, TypeScript, three.js and Supabase.
 ## How it works
 
 - Cars, prices and enquiries live in Supabase. `src/data/cars.json` is a copy used only if the database cannot be reached and the visitor has not been here before.
-- `src/three/car.ts` builds the 3D cars in code, one per body type. `public/models` holds pictures of them, shown for any car without a photo.
+- `src/three/car.ts` builds the 3D cars in code, one per body type. `public/models` holds pictures of them, shown only for a car with no photo at all.
+- `src/components/Places.tsx` holds the wide scenes (`public/places`). `Proof.tsx` shows real reviews and office photos from the dashboard, and nothing until there are some.
 - `supabase/migrations` holds the database schema and `supabase/seed.sql` the first car list.
 - `vercel.json` sets the security headers. On another host, set the same ones there.
 

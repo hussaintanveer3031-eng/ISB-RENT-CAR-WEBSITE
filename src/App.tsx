@@ -58,7 +58,7 @@ export default function App() {
           </Suspense>
         </main>
         <Footer />
-        <ScrollRestoration getKey={(l) => (l.pathname === '/fleet' ? l.pathname : l.key)} />
+        <ScrollRestoration getKey={(l) => (l.pathname === '/fleet' || l.key === 'default' ? l.pathname : l.key)} />
       </TripContext>
     </SiteContext>
   )

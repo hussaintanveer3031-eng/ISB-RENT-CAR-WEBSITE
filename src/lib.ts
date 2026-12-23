@@ -55,6 +55,7 @@ export interface Car {
   transmission?: string | null
   fuel?: string | null
   features?: string[]
+  driver?: string | null
   units?: number
   featured: boolean
   active: boolean
@@ -70,7 +71,7 @@ export const localPhotos = (c: Car): Car => ({ ...c, photo_front: own(c.photo_fr
 export const isCutout = (src: string | null | undefined): src is string => Boolean(src && (src.startsWith('/') || /-cut-\d+\.\w+$/.test(src)))
 
 export const BUNDLED = (bundled as Car[]).map(localPhotos)
-export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,price_week,price_month,photo_front,photo_side,photo_rear,photo_cutout,spin,transmission,fuel,features,units,featured,active,sort'
+export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,price_week,price_month,photo_front,photo_side,photo_rear,photo_cutout,spin,transmission,fuel,features,driver,units,featured,active,sort'
 
 export interface Site { cars: Car[]; business: Business }
 const SITE_KEY = 'isb-site'
@@ -117,6 +118,10 @@ export const render = (c: Pick<Car, 'shape' | 'sort'>, view: 'three' | 'front' |
 /** The floating cars need a transparent background, so an ordinary uploaded photo is not used there. */
 export const floating = (c: Car) => (c.photo_cutout ? thumb(c.photo_cutout) : render(c, 'three'))
 export const cover = (c: Car) => (c.photo_front ? thumb(c.photo_front) : render(c, 'three'))
+
+/** Some photo sets show the car in different paints, so turning it round would change its colour. New uploads clear this. */
+const MIXED = ['toyota-yaris', 'toyota-hiace-200', 'range-rover-evoque']
+export const samePaint = (c: Car) => !(MIXED.includes(c.slug) && c.photo_side?.startsWith('/'))
 
 export const askAbout = (c: Pick<Car, 'name'>) => `Hello ISB Rent A Car, I would like to rent the ${c.name}. Is it available?`
 

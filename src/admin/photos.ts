@@ -60,6 +60,12 @@ export async function upload(slug: string, name: string, p: Ready): Promise<stri
   return bucket.getPublicUrl(`${path}.${p.ext}`).data.publicUrl
 }
 
+/** Deletes both sizes of one uploaded photo, given its public address. */
+export async function removePhoto(url: string) {
+  const path = url.split('/public/photos/')[1]
+  if (path) await supabase.storage.from('photos').remove([path, path.replace(/\.(\w+)$/, '-640.$1')])
+}
+
 export async function removeAll(slug: string) {
   const bucket = supabase.storage.from('photos')
   const { data } = await bucket.list(slug, { limit: 1000 })

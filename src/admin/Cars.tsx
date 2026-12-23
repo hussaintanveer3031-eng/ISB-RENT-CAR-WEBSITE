@@ -2,6 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { type Car, CAR_COLUMNS, CATEGORIES, cover, localPhotos, pkr, supabase, useSite } from '../lib'
 import CarEditor from './CarEditor'
 
+/** What the client still has to photograph, such as "No side or rear photo". */
+function missing(c: Car) {
+  const none = ([['photo_front', 'front'], ['photo_side', 'side'], ['photo_rear', 'rear']] as const).filter(([k]) => !c[k]).map(([, l]) => l)
+  return none.length ? `No ${none.join(' or ')} photo` : ''
+}
+
 export default function Cars({ say }: { say: (note: string) => void }) {
   const { reload } = useSite()
   const [cars, setCars] = useState<Car[] | null>(null)
@@ -43,7 +49,7 @@ export default function Cars({ say }: { say: (note: string) => void }) {
         {list.map((c) => (
           <li key={c.id} className={c.active ? '' : 'off'}>
             <img src={cover(c)} alt="" loading="lazy" width="640" height="384" />
-            <div><h2 className="h3">{c.name}</h2><p className="muted">{[c.category, !c.active && 'Hidden', c.featured && 'Featured'].filter(Boolean).join(', ')}</p></div>
+            <div><h2 className="h3">{c.name}</h2><p className="muted">{[c.category, !c.active && 'Hidden', c.featured && 'Featured'].filter(Boolean).join(', ')}</p>{missing(c) && <p className="muted">{missing(c)}</p>}</div>
             <label className="field"><span>Rs per day</span><input key={c.price_day} inputMode="numeric" defaultValue={c.price_day ?? ''} placeholder="On call" aria-label={`${c.name}, rupees per day`} onBlur={(e) => price(c, e.target)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} /></label>
             <label className="check"><input type="checkbox" checked={c.active} aria-label={`Show ${c.name} on the site`} onChange={(e) => void quick(c, { active: e.target.checked }, `${c.name} is ${e.target.checked ? 'back on the site' : 'hidden from the site'}.`)} /> On site</label>
             <button type="button" className="btn small" aria-label={`Edit ${c.name}`} onClick={() => { say(''); setEdit(c) }}>Edit</button>

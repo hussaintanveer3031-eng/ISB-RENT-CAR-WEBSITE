@@ -26,7 +26,7 @@ export default function CarEditor({ car, cars, onDone }: { car?: Car; cars: Car[
     setError(''); setBusy('Reading the photo')
     try {
       const ready = await prepare(file)
-      if (slot === 'photo_cutout' && !ready.cut) setError('The floating photo needs a see-through background, as a PNG or WebP. Without one, the home page shows a 3D car.')
+      if (slot === 'photo_cutout' && !ready.cut) setError('The floating photo needs a see-through background, as a PNG or WebP. Without one, this car does not float on the home page.')
       // A cut-out front photo is right for the home page too.
       else setPhotos((old) => ({ ...old, [slot]: ready, ...(slot === 'photo_front' && ready.cut && !old.photo_cutout ? { photo_cutout: ready } : {}) }))
     } catch { setError('That file could not be read. Use a JPG, PNG or WebP photo.') }
@@ -91,7 +91,7 @@ export default function CarEditor({ car, cars, onDone }: { car?: Car; cars: Car[
       </section>
       <section className="panel">
         <h2>Photos</h2>
-        <p className="muted">Use sharp photos at least {LOW_RES} pixels wide. A see-through background (PNG or WebP) puts the car on the studio floor. Any other photo fills the frame. Views without a photo show a 3D car.</p>
+        <p className="muted">Use sharp photos at least {LOW_RES} pixels wide. A see-through background (PNG or WebP) puts the car on the studio floor. Any other photo fills the frame. A view without a photo is not shown to visitors.</p>
         <div className="uploads">
           {SLOTS.map(([slot, label]) => {
             const p = photos[slot], src = p ? p.preview : p === null ? null : car?.[slot] && thumb(car[slot])
@@ -113,6 +113,7 @@ export default function CarEditor({ car, cars, onDone }: { car?: Car; cars: Car[
         <h2 className="wide">Details</h2>
         <label className="field"><span>Transmission</span><select value={d.transmission} onChange={(e) => set('transmission')(e.target.value)}><option value="">Not shown</option><option>Automatic</option><option>Manual</option></select></label>
         <label className="field"><span>Fuel</span><select value={d.fuel} onChange={(e) => set('fuel')(e.target.value)}><option value="">Not shown</option>{['Petrol', 'Diesel', 'Hybrid', 'Electric'].map((x) => <option key={x}>{x}</option>)}</select></label>
+        <label className="field"><span>Driver</span><select value={d.driver} onChange={(e) => set('driver')(e.target.value)}><option value="">Not shown</option>{['With driver', 'Self-drive', 'With driver or self-drive'].map((x) => <option key={x}>{x}</option>)}</select></label>
         <label className="field"><span>3D model</span><select value={d.shape} onChange={(e) => set('shape')(e.target.value as Shape)}>{SHAPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <div className="wide">{text('features', 'Features, separated by commas', { placeholder: 'Air conditioning, Bluetooth, Sunroof' })}</div>
         {text('units', 'How many you have', { inputMode: 'numeric' })}

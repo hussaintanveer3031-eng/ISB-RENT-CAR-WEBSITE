@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { type Car, cover, isCutout, pkr, priceLabel, reducedMotion } from '../lib'
+import { type Car, cover, isCutout, pkr, priceLabel, reducedMotion, samePaint } from '../lib'
 import Studio, { Stand } from './Studio'
 import { Arrow, specsOf, VIEWS } from './ui'
 
 /** Pinned while you scroll: the lights come up, then the car turns from front to side to rear. */
 export default function Showroom({ cars }: { cars: Car[] }) {
   // Only cars with a real photo from every side, starting with one that has a full turntable set.
-  const list = useMemo(() => cars.filter((c) => VIEWS.every(([k]) => isCutout(c[k]))).sort((a, b) => Number(!!b.spin) - Number(!!a.spin) || Number(b.featured) - Number(a.featured) || a.sort - b.sort), [cars])
+  const list = useMemo(() => cars.filter((c) => VIEWS.every(([k]) => isCutout(c[k])) && samePaint(c)).sort((a, b) => Number(!!b.spin) - Number(!!a.spin) || Number(b.featured) - Number(a.featured) || a.sort - b.sort), [cars])
   const [slug, setSlug] = useState('')
   const car = list.find((c) => c.slug === slug) ?? list[0]
   const box = useRef<HTMLElement>(null)
@@ -31,9 +31,9 @@ export default function Showroom({ cars }: { cars: Car[] }) {
         const el = box.current
         if (!el) return
         const b = el.getBoundingClientRect(), p = -b.top / Math.max(1, b.height - window.innerHeight)
-        // Lights start as the section arrives and are full by a sixth of the way in.
-        el.style.setProperty('--lit', String(Math.min(1, Math.max(0, (p + 0.12) / 0.28))))
-        setTurn(Math.min(1, Math.max(0, (p - 0.2) / 0.7)))
+        // Lights come up as the section rises into view and are full by the time it fills the screen.
+        el.style.setProperty('--lit', String(Math.min(1, Math.max(0, (p + 0.32) / 0.32))))
+        setTurn(Math.min(1, Math.max(0, (p - 0.08) / 0.8)))
       })
     }
     on()
@@ -48,7 +48,7 @@ export default function Showroom({ cars }: { cars: Car[] }) {
   const go = (i: number) => {
     if (still) return setTurn(i / 2)
     const el = box.current!, room = el.offsetHeight - window.innerHeight
-    window.scrollTo({ top: el.offsetTop + room * (0.2 + 0.35 * i + (i === 2 ? 0.02 : 0)), behavior: 'smooth' })
+    window.scrollTo({ top: el.offsetTop + room * (0.08 + 0.4 * i + (i === 2 ? 0.02 : 0)), behavior: 'smooth' })
   }
   return (
     <section className={`showroom ${still ? 'still' : ''}`} ref={box} aria-label="Showroom">

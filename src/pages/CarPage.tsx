@@ -4,8 +4,8 @@ import Estimate from '../components/Estimate'
 import Spin from '../components/Spin'
 import Studio, { Stand } from '../components/Studio'
 import { When } from '../components/TripFields'
-import { CarCard, Carousel, Reveal, VIEWS } from '../components/ui'
-import { askAbout, isCutout, nowInPakistan, pkr, priceLabel, render, thumb, useBooked, useBusiness, useCars, useTitle, useTrip } from '../lib'
+import { CarCard, Carousel, Reveal, viewsOf } from '../components/ui'
+import { askAbout, isCutout, nowInPakistan, pkr, priceLabel, thumb, useBooked, useBusiness, useCars, useTitle, useTrip } from '../lib'
 import type { View } from '../three/CarStage'
 
 const CarStage = lazy(() => import('../three/CarStage'))
@@ -36,7 +36,7 @@ export default function CarPage() {
   const [view, setView] = useState<View | 'spin'>('front')
   const [day, setDay] = useState(false)
   useTitle(car?.name ?? 'Car', car && `Rent the ${car.name} in Islamabad. ${car.price_day ? `${pkr(car.price_day)} a day.` : 'Price on call.'} Photos, seats and booking.`)
-  useEffect(() => setView('front'), [slug])
+  useEffect(() => { setView('front') }, [slug])
   if (!cars) return <div className="page" />
   if (!car) return <div className="page wrap"><h1>This car is not in the fleet</h1><p><Link className="btn" to="/fleet">See all cars</Link></p></div>
 
@@ -52,7 +52,7 @@ export default function CarPage() {
         <Studio word={car.make}>
           {view === 'spin' && car.spin ? <Spin key={car.slug} frames={car.spin} name={car.name} />
             : photo ? <div className="swap" key={photo}>{isCutout(photo) ? <div className="frame on"><Stand src={photo} alt={`${car.name}, ${view}`} name={view === 'front' ? 'car' : undefined} /></div> : <img className="upload" src={photo} alt={`${car.name}, ${view}`} />}</div>
-            : <Suspense><CarStage shape={car.shape} view={view === 'spin' ? 'three' : view} drag label={`3D model of a ${car.category.toLowerCase()}, ${view === 'three' ? 'drag to turn' : view}`} /></Suspense>}
+            : <Suspense><CarStage shape={car.shape} view="three" drag stand label={`3D model of a ${car.category.toLowerCase()}, drag to turn`} /></Suspense>}
         </Studio>
         <div className="car-title wrap">
           <p className="crumb"><Link to="/fleet" viewTransition>Fleet</Link> / <Link to={`/fleet?type=${car.category}`} viewTransition>{car.category}</Link></p>
@@ -61,9 +61,8 @@ export default function CarPage() {
         </div>
         <div className="views wrap">
           <div className="thumbs" role="group" aria-label="View">
-            {VIEWS.map(([k, l, v]) => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}><img src={car[k] ? thumb(car[k]) : render(car, v)} alt="" width="640" height="384" /><span>{l}</span></button>)}
+            {viewsOf(car).map(([k, l, v]) => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}><img src={thumb(car[k]!)} alt="" width="640" height="384" /><span>{l}</span></button>)}
             {car.spin && <button type="button" className="word" aria-pressed={view === 'spin'} onClick={() => setView('spin')}><b>360°</b><span>Turn it</span></button>}
-            <button type="button" className="word" aria-pressed={view === 'three'} onClick={() => setView('three')}><b>3D</b><span>Model</span></button>
           </div>
           <button type="button" className="btn small lights" aria-pressed={day} onClick={() => setDay(!day)}>{day ? 'Dark studio' : 'Light studio'}</button>
         </div>
@@ -78,6 +77,7 @@ export default function CarPage() {
               <div><dt>Type</dt><dd>{car.category}</dd></div>
               <div><dt>Seats</dt><dd>{car.seats ?? 'Ask us'}</dd></div>
               {car.transmission && <div><dt>Transmission</dt><dd>{car.transmission}</dd></div>}
+              {car.driver && <div><dt>Driver</dt><dd>{car.driver}</dd></div>}
               {car.fuel && <div><dt>Fuel</dt><dd>{car.fuel}</dd></div>}
               {prices.map(([l, n]) => n && <div key={l}><dt>{l}</dt><dd>{pkr(n)}</dd></div>)}
             </dl>

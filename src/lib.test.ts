@@ -104,6 +104,10 @@ describe('dashboard', () => {
     expect(priceWarning({ ...toDraft(), price_day: '1000', price_week: '7001' })).not.toBe('')
     expect(priceWarning({ ...toDraft(), price_day: '1000', price_week: '6000', price_month: '20000' })).toBe('')
   })
+  it('keeps how a car is hired out', () => {
+    expect(toRow(toDraft()).driver).toBeNull()
+    expect(toRow({ ...toDraft(), driver: 'Self-drive' }).driver).toBe('Self-drive')
+  })
   it('makes a new web address for each car', () => {
     expect(slugFor('Toyota Aqua (2022)', [])).toBe('toyota-aqua-2022')
     expect(slugFor('Honda Civic', ['honda-civic', 'honda-civic-2'])).toBe('honda-civic-3')

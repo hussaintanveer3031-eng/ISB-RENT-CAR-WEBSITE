@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import Places from '../components/Places'
+import Proof from '../components/Proof'
 import Showroom from '../components/Showroom'
 import { TripSearch } from '../components/TripFields'
 import TypePanels from '../components/TypePanels'
 import { Arrow, CarCard, Carousel, Faq, Reveal, Steps } from '../components/ui'
-import { isCutout, pkr, SERVICES, useBusiness, useCars, useTitle } from '../lib'
+import { isCutout, pkr, useBusiness, useCars, useTitle } from '../lib'
 
 const FloatingFleet = lazy(() => import('../three/FloatingFleet'))
 
@@ -60,6 +62,8 @@ export default function Home() {
         </div>
       </section>
 
+      <Places />
+
       <section className="block">
         <Reveal className="wrap head"><h2>Pick by type</h2></Reveal>
         {cars && <TypePanels cars={cars} />}
@@ -70,12 +74,7 @@ export default function Home() {
         <Steps />
       </section>
 
-      <section className="light">
-        <div className="block wrap split">
-          <Reveal><h2>What people book us for</h2><Link className="link" to="/services" viewTransition>All services <Arrow /></Link></Reveal>
-          <ul className="lines">{SERVICES.slice(0, 4).map(([t, d], i) => <li key={t}><Reveal delay={i * 60}><Link to={`/services#${encodeURIComponent(t)}`} viewTransition><b>{t}</b><span>{d}</span></Link></Reveal></li>)}</ul>
-        </div>
-      </section>
+      <Proof />
 
       <section className="block wrap split">
         <Reveal><h2>Before you book</h2><p className="lead">Anything else, message us on WhatsApp.</p></Reveal>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useViewTransitionState } from 'react-router-dom'
-import { askAbout, type Car, cover, daysLabel, pkr, priceLabel, quote, render, thumb, tripDays, useBusiness, useTrip } from '../lib'
+import { askAbout, type Car, cover, daysLabel, pkr, priceLabel, quote, thumb, tripDays, useBusiness, useTrip } from '../lib'
 import { Brand } from './Social'
 
 const Icon = ({ d, flip = false }: { d: string; flip?: boolean }) => (
@@ -23,9 +23,13 @@ export function Reveal({ children, className = '', delay = 0 }: { children: Reac
   return <div ref={ref} className={`reveal ${className}`} style={{ '--delay': `${delay}ms` } as CSSProperties}>{children}</div>
 }
 
+export const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={`${n} out of 5 stars`}>{'★'.repeat(n)}<i>{'★'.repeat(5 - n)}</i></span>
+
 export const VIEWS = [['photo_front', 'Front', 'front'], ['photo_side', 'Side', 'side'], ['photo_rear', 'Rear', 'rear']] as const
+/** The views this car has a real photo of. */
+export const viewsOf = (c: Car) => VIEWS.filter(([k]) => c[k])
 export const photosOf = (c: Car) => VIEWS.flatMap(([k, label]) => (c[k] ? [{ src: c[k]!, label }] : []))
-export const specsOf = (c: Car) => [c.category, c.seats && `${c.seats} seats`, c.transmission, c.fuel].filter(Boolean).join(', ')
+export const specsOf = (c: Car) => [c.category, c.seats && `${c.seats} seats`, c.transmission, c.fuel, c.driver].filter(Boolean).join(', ')
 
 export function CarCard({ car, booked = false }: { car: Car; booked?: boolean }) {
   const { trip } = useTrip()
@@ -33,18 +37,19 @@ export function CarCard({ car, booked = false }: { car: Car; booked?: boolean })
   const [at, setAt] = useState<number | null>(null)
   const to = `/fleet/${car.slug}`
   const opening = useViewTransitionState(to)
-  const [key, label, view] = VIEWS[at ?? 0]!
-  const src = at === null ? cover(car) : car[key] ? thumb(car[key]) : render(car, view)
+  const views = viewsOf(car)
+  const [key, label] = (views[at ?? 0] ?? VIEWS[0])!
+  const src = at === null || !car[key] ? cover(car) : thumb(car[key])
   const q = quote(car, tripDays(trip))
   return (
     <article className="card">
       <Link to={to} className="card-photo" aria-label={`${car.name}, details`} viewTransition>
         <img key={src} src={src} width="640" height="384" loading="lazy" style={opening ? { viewTransitionName: 'car' } : undefined}
-          alt={car[key] ? `${car.name}, ${label.toLowerCase()}` : `3D ${car.category.toLowerCase()} shown for ${car.name}, ${label.toLowerCase()}`} />
+          alt={car[key] ? `${car.name}, ${label.toLowerCase()}` : `3D ${car.category.toLowerCase()} shown for ${car.name}`} />
         {booked ? <small className="badge">Booked on your dates</small> : !car[key] && <small>3D preview</small>}
       </Link>
       <div className="card-views" role="group" aria-label={`${car.name} view`}>
-        {VIEWS.map(([k, l], i) => <button key={k} type="button" aria-pressed={i === (at ?? 0)} onClick={() => setAt(i)}>{l}</button>)}
+        {(views.length ? views : VIEWS.slice(0, 1)).map(([k, l], i) => <button key={k} type="button" aria-pressed={i === (at ?? 0)} onClick={() => setAt(i)}>{l}</button>)}
       </div>
       <div className="card-body">
         <h3><Link to={to} viewTransition>{car.name}</Link></h3>

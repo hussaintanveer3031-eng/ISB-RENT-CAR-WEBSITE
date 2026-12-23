@@ -5,6 +5,7 @@ import Bookings from '../admin/Bookings'
 import Cars from '../admin/Cars'
 import Details from '../admin/Details'
 import People, { type Person } from '../admin/People'
+import Trust from '../admin/Trust'
 import { supabase, useTitle } from '../lib'
 
 export default function Admin() {
@@ -79,7 +80,7 @@ function Join({ code }: { code: string }) {
   )
 }
 
-const TABS = [['bookings', 'Bookings'], ['cars', 'Cars'], ['details', 'Number and social'], ['people', 'People']] as const
+const TABS = [['bookings', 'Bookings'], ['cars', 'Cars'], ['trust', 'Reviews and photos'], ['details', 'Number and social'], ['people', 'People']] as const
 
 function Desk() {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('cars')
@@ -101,6 +102,7 @@ function Desk() {
       <div className="desk-bar"><nav className="chips" aria-label="Dashboard">{TABS.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setNote('') }}>{l}</button>)}</nav>{out}</div>
       {tab === 'bookings' && <Bookings say={setNote} />}
       {tab === 'cars' && <Cars say={setNote} />}
+      {tab === 'trust' && <Trust say={setNote} />}
       {tab === 'details' && <Details say={setNote} />}
       {tab === 'people' && <People people={people} reload={load} say={setNote} />}
       <p className={`toast ${note ? 'on' : ''}`} role="status">{note}</p>
