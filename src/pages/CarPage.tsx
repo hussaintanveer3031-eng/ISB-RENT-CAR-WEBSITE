@@ -2,10 +2,11 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Estimate from '../components/Estimate'
 import Spin from '../components/Spin'
-import Studio, { Stand } from '../components/Studio'
+import Studio from '../components/Studio'
 import { When } from '../components/TripFields'
+import Turn from '../components/Turn'
 import { CarCard, Carousel, Reveal, viewsOf } from '../components/ui'
-import { askAbout, isCutout, nowInPakistan, pkr, priceLabel, thumb, useBooked, useBusiness, useCars, useTitle, useTrip } from '../lib'
+import { askAbout, nowInPakistan, pkr, priceLabel, thumb, useBooked, useBusiness, useCars, useTitle, useTrip } from '../lib'
 import type { View } from '../three/CarStage'
 
 const CarStage = lazy(() => import('../three/CarStage'))
@@ -33,14 +34,18 @@ export default function CarPage() {
   const { trip } = useTrip()
   const booked = useBooked(trip)
   const car = cars?.find((c) => c.slug === slug)
-  const [view, setView] = useState<View | 'spin'>('front')
+  const [picked, setView] = useState<View | 'spin' | null>(null)
   const [day, setDay] = useState(false)
   useTitle(car?.name ?? 'Car', car && `Rent the ${car.name} in Islamabad. ${car.price_day ? `${pkr(car.price_day)} a day.` : 'Price on call.'} Photos, seats and booking.`)
-  useEffect(() => { setView('front') }, [slug])
+  useEffect(() => { setView(null) }, [slug])
   if (!cars) return <div className="page" />
   if (!car) return <div className="page wrap"><h1>This car is not in the fleet</h1><p><Link className="btn" to="/fleet">See all cars</Link></p></div>
 
-  const photo = { front: car.photo_front, side: car.photo_side, rear: car.photo_rear, three: null, spin: null }[view]
+  const shots = viewsOf(car).map(([k, , v]) => ({ src: car[k]!, view: v as View }))
+  // A car photographed all the way round opens on its turntable.
+  const view = picked ?? (car.spin ? 'spin' : (shots[0]?.view ?? 'three'))
+  const photo = shots.some((s) => s.view === view)
+  const turns = Boolean(car.spin) || shots.length > 1
   const more = cars.filter((c) => c.category === car.category && c.slug !== car.slug)
   const prices = [['Week', car.price_week], ['Month', car.price_month]] as const
   const today = nowInPakistan().slice(0, 10)
@@ -50,8 +55,8 @@ export default function CarPage() {
     <>
       <section className={`car-hero ${day ? 'day' : ''}`} aria-label={`${car.name}, photos`}>
         <Studio word={car.make}>
-          {view === 'spin' && car.spin ? <Spin key={car.slug} frames={car.spin} name={car.name} />
-            : photo ? <div className="swap" key={photo}>{isCutout(photo) ? <div className="frame on"><Stand src={photo} alt={`${car.name}, ${view}`} name={view === 'front' ? 'car' : undefined} /></div> : <img className="upload" src={photo} alt={`${car.name}, ${view}`} />}</div>
+          {view === 'spin' && car.spin ? <Spin key={car.slug} frames={car.spin} name={car.name} once />
+            : photo ? <Turn key={car.slug} shots={shots} view={view as View} onView={setView} name={car.name} />
             : <Suspense><CarStage shape={car.shape} view="three" drag stand label={`3D model of a ${car.category.toLowerCase()}, drag to turn`} /></Suspense>}
         </Studio>
         <div className="car-title wrap">
@@ -60,10 +65,11 @@ export default function CarPage() {
           <p className="big-price">{priceLabel(car)}{car.price_day && <span> / day</span>}</p>
         </div>
         <div className="views wrap">
-          <div className="thumbs" role="group" aria-label="View">
+          {turns && <p className="turn-hint">Drag the car to turn it</p>}
+          {turns && <div className="thumbs" role="group" aria-label="View">
             {viewsOf(car).map(([k, l, v]) => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}><img src={thumb(car[k]!)} alt="" width="640" height="384" /><span>{l}</span></button>)}
             {car.spin && <button type="button" className="word" aria-pressed={view === 'spin'} onClick={() => setView('spin')}><b>360°</b><span>Turn it</span></button>}
-          </div>
+          </div>}
           <button type="button" className="btn small lights" aria-pressed={day} onClick={() => setDay(!day)}>{day ? 'Dark studio' : 'Light studio'}</button>
         </div>
       </section>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { reducedMotion } from '../lib'
 
-/** A real photo turntable: drag, or use the arrow keys, to walk round the car. */
-export default function Spin({ frames, name }: { frames: string[]; name: string }) {
+/** A real photo turntable: drag, or use the arrow keys, to walk round the car. With `once` it shows one full turn, then waits. */
+export default function Spin({ frames, name, once = false }: { frames: string[]; name: string; once?: boolean }) {
   const [at, setAt] = useState(3 % frames.length)
   const [ready, setReady] = useState(false)
   const drag = useRef<{ x: number; at: number } | null>(null)
@@ -17,7 +17,8 @@ export default function Spin({ frames, name }: { frames: string[]; name: string 
   }, [frames])
   useEffect(() => {
     if (!ready || reducedMotion()) return
-    const t = setInterval(() => { if (!touched.current) setAt((i) => wrap(i + 1)) }, 260)
+    let left = once ? n : Infinity
+    const t = setInterval(() => { if (touched.current || left-- <= 0) clearInterval(t); else setAt((i) => wrap(i + 1)) }, once ? 170 : 260)
     return () => clearInterval(t)
   }, [ready])
 

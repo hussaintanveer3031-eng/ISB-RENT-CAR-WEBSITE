@@ -272,7 +272,7 @@ h1:focus, h2:focus { outline: none; }
 .thumbs [aria-pressed='true'] { border-color: var(--ink); background: #262629; color: var(--ink); }
 .thumbs .word { display: grid; align-content: end; width: 5.4rem; }
 .thumbs .word b { font-size: 1.25rem; font-weight: 640; }
-.lights { background: rgb(14 14 16 / 0.86); }
+.lights { margin-left: auto; background: rgb(14 14 16 / 0.86); }
 .set-wall, .set-floor, .set, .set-word text { transition: background 0.6s, fill 0.6s, stroke 0.6s; }
 .day .set { background: #d9d9d6; }
 .day .set-wall { background: radial-gradient(70% 60% at 50% 40%, #fff, #e2e2df 60%, transparent 90%), linear-gradient(transparent 62%, #cfcfcb 62.2%, #bdbdb8); }
@@ -283,6 +283,17 @@ h1:focus, h2:focus { outline: none; }
 .spin { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; }
 .spin:active { cursor: grabbing; }
 .spin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+/* A few separate photos, turned by dragging. */
+.turn { --lean: 0deg; position: absolute; inset: 0; perspective: 90rem; touch-action: pan-y; cursor: grab; user-select: none; }
+.turn.held { cursor: grabbing; }
+.turn .frame { transform: rotateY(var(--lean)); transition: opacity 0.22s, transform 0.5s var(--out); }
+.turn.held .frame { transition: opacity 0.22s, transform 0.08s linear; }
+.turn img { -webkit-user-drag: none; }
+.views { pointer-events: none; }
+.views > * { pointer-events: auto; }
+.views > .turn-hint { position: absolute; left: 50%; bottom: calc(100% + 0.6rem); translate: -50% 0; pointer-events: none; color: #cacacd; font-size: 0.94rem; white-space: nowrap; }
+@media (min-width: 75rem) { .views > .turn-hint { bottom: 0.7rem; } }
+.day .turn-hint { color: #3a3a3f; }
 .car { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); gap: clamp(2rem, 6vw, 6rem); align-items: start; }
 .car > div { display: grid; gap: clamp(2.25rem, 4vw, 3.5rem); }
 .car section h2 { font-size: 1.6rem; margin-bottom: 1.1rem; }
