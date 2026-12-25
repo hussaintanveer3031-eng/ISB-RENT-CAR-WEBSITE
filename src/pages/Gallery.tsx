@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import Credit from '../components/Credit'
 import Spin from '../components/Spin'
 import Studio from '../components/Studio'
 import { Arrow, photosOf } from '../components/ui'
@@ -12,7 +13,7 @@ const SHAPES: [Shape, string][] = [['suv', 'SUV'], ['sedan', 'Sedan'], ['hatch',
 interface Shot { src: string; title: string; slug?: string }
 
 export default function Gallery() {
-  useTitle('Gallery', 'Photos of every car in our Islamabad fleet, 360 degree views and 3D models.')
+  useTitle('Car photos', 'Photos of every car in our Islamabad fleet, 360 degree views and 3D models.')
   const cars = useCars()
   const [extra, setExtra] = useState<Shot[]>([])
   const [open, setOpen] = useState<number | null>(null)
@@ -57,7 +58,7 @@ export default function Gallery() {
           <img src={shot.src} alt={shot.title} />
           <div className="light-bar">
             <button type="button" className="round" aria-label="Previous photo" onClick={() => step(-1)}><Arrow flip /></button>
-            <p>{shot.slug ? <Link to={`/fleet/${shot.slug}`}>{shot.title}</Link> : shot.title}</p>
+            <div className="light-name">{shot.slug ? <Link to={`/fleet/${shot.slug}`}>{shot.title}</Link> : shot.title}<Credit car={cars?.find((c) => c.slug === shot.slug)} /></div>
             <button type="button" className="round" aria-label="Next photo" onClick={() => step(1)}><Arrow /></button>
             <button type="button" className="btn small" onClick={() => box.current?.close()}>Close</button>
           </div>

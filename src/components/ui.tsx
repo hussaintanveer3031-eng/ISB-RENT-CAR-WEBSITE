@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useViewTransitionState } from 'react-router-dom'
+import faq from '../data/faq.json'
 import { askAbout, type Car, cover, daysLabel, pkr, priceLabel, quote, thumb, tripDays, useBusiness, useTrip } from '../lib'
 import { Brand } from './Social'
 
@@ -98,13 +99,7 @@ const STEPS = [
 ] as const
 export const Steps = () => <ol className="steps">{STEPS.map(([t, d], i) => <li key={t}><Reveal delay={i * 90}><h3>{t}</h3><p>{d}</p></Reveal></li>)}</ol>
 
-const FAQ = [
-  ['When is my booking confirmed?', 'After we contact you and agree the car, the dates and the price. Sending a request does not reserve the car by itself, and nothing is charged on this site.'],
-  ['How is the price worked out?', 'Each car has a daily rate in rupees. The estimate counts a day as 24 hours, and a part day as a full one. Cars marked “Price on call” are quoted for your trip.'],
-  ['What does the price include?', 'Ask us about a driver, fuel, tolls and the deposit. We tell you what is included before you agree to anything.'],
-  ['Will I get the car in the photo?', 'The photos show the model. The colour, trim and year of the car you receive can be different.'],
-  ['Can you bring the car to me?', 'Enter your address or the airport as the pick-up place. We will tell you if we can meet you there.'],
-] as const
-export const Faq = () => (
-  <div className="faq">{FAQ.map(([q, a]) => <details key={q} name="faq"><summary>{q}<Chevron /></summary><p>{a}</p></details>)}</div>
+/** Questions and answers. Without a list, the ones about booking. */
+export const Faq = ({ list = faq }: { list?: string[][] }) => (
+  <div className="faq">{list.map(([q, a]) => <details key={q} name="faq"><summary>{q}<Chevron /></summary><p>{a}</p></details>)}</div>
 )

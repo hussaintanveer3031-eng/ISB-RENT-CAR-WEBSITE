@@ -1,53 +1,54 @@
 import { useRef, useState, type PointerEvent } from 'react'
-import { isCutout, reducedMotion } from '../lib'
+import { isCutout } from '../lib'
 import { Stand } from './Studio'
 
 export interface Shot<V extends string> { src: string; view: V }
 
-/**
- * A car with a few separate photos. It leans toward the mouse, and dragging turns it on to the next photo.
- * With one photo it only leans. The view buttons do the same job for the keyboard.
- */
+/** A car with a few separate photos. They sit side by side and slide with the hand. The view buttons do the same for the keyboard. */
 export default function Turn<V extends string>({ shots, view, onView, name }: { shots: Shot<V>[]; view: V; onView: (v: V) => void; name: string }) {
-  const box = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ x: number; from: number } | null>(null)
+  const strip = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; t: number; dx: number } | null>(null)
   const [held, setHeld] = useState(false)
   // The other photos wait for the first one, so the car appears sooner.
   const [loaded, setLoaded] = useState(false)
   const n = shots.length
   const at = Math.max(0, shots.findIndex((s) => s.view === view))
-  const lean = (deg: number) => box.current?.style.setProperty('--lean', `${deg.toFixed(2)}deg`)
+  const pull = (dx: number) => strip.current?.style.setProperty('--dx', `${dx.toFixed(1)}px`)
 
   function down(e: PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0) return
+    if (e.button !== 0 || n < 2) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { x: e.clientX, from: at }
+    drag.current = { x: e.clientX, t: performance.now(), dx: 0 }
     setHeld(true)
   }
   function move(e: PointerEvent<HTMLDivElement>) {
-    const b = e.currentTarget.getBoundingClientRect()
-    if (!drag.current) {
-      if (e.pointerType === 'mouse' && !reducedMotion()) lean(((e.clientX - b.left) / b.width - 0.5) * 14)
-      return
-    }
-    const moved = (e.clientX - drag.current.x) / Math.min(240, b.width * 0.4)
-    if (n === 1) return lean(32 * Math.tanh(moved * 1.2))
-    // Half a step leans the photo one way. Past that, the next photo takes over leaning the other way.
-    const next = Math.round(-moved)
-    lean((moved + next) * 52)
-    const shot = shots[(((drag.current.from + next) % n) + n) % n]!
-    if (shot.view !== view) onView(shot.view)
+    const d = drag.current
+    if (!d) return
+    d.dx = e.clientX - d.x
+    // Past the first or last photo the strip gives a little, then holds.
+    pull((at === 0 && d.dx > 0) || (at === n - 1 && d.dx < 0) ? d.dx * 0.25 : d.dx * 1.6)
   }
-  function rest() { drag.current = null; setHeld(false); lean(0) }
+  function drop() {
+    const d = drag.current
+    if (!d) return
+    drag.current = null
+    setHeld(false)
+    pull(0)
+    const quick = performance.now() - d.t < 300 && Math.abs(d.dx) > 30
+    if (!quick && Math.abs(d.dx) < Math.min(140, (strip.current?.clientWidth ?? 600) * 0.2)) return
+    const next = shots[at - Math.sign(d.dx)]
+    if (next) onView(next.view)
+  }
 
   return (
-    <div ref={box} className={`turn ${held ? 'held' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={rest} onPointerCancel={rest}
-      onPointerLeave={() => { if (!drag.current) lean(0) }} onDragStart={(e) => e.preventDefault()}>
-      {shots.map((s, i) => (i === at || loaded) && (
-        <div key={s.src} className={`frame ${i === at ? 'on' : ''}`} aria-hidden={i !== at} onLoad={() => setLoaded(true)}>
-          {isCutout(s.src) ? <Stand src={s.src} alt={`${name}, ${s.view}`} name={i === at && i === 0 ? 'car' : undefined} /> : <img className="upload" src={s.src} alt={`${name}, ${s.view}`} />}
-        </div>
-      ))}
+    <div className={`turn ${held ? 'held' : ''} ${n > 1 ? '' : 'one'}`} onPointerDown={down} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} onDragStart={(e) => e.preventDefault()}>
+      <div ref={strip} className="strip-of" style={{ '--at': at } as React.CSSProperties}>
+        {shots.map((s, i) => (i === at || loaded) && (
+          <div key={s.src} className={`frame ${i === at ? 'on' : ''}`} style={{ left: `${i * 100}vw` }} aria-hidden={i !== at} onLoad={() => setLoaded(true)}>
+            {isCutout(s.src) ? <Stand src={s.src} alt={`${name}, ${s.view}`} name={i === at && i === 0 ? 'car' : undefined} /> : <img className="upload" src={s.src} alt={`${name}, ${s.view}`} />}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

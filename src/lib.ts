@@ -1,6 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 import { createContext, useContext, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import business from './data/business.json'
 import bundled from './data/cars.json'
+import services from './data/services.json'
+import site from './data/site.json'
 import type { Shape } from './three/car'
 
 // The publishable key is meant to be public: row level security decides what it can do.
@@ -13,12 +17,7 @@ export const SOCIAL = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['y
 /** One row in the database, edited on the dashboard. The number is digits only, with the country code. */
 export interface Business extends Record<(typeof SOCIAL)[number][0], string | null> { whatsapp: string; address: string }
 /** Used until the live details arrive, and if the database is down. */
-export const BUSINESS: Business = {
-  whatsapp: '923124891113',
-  address: 'Office 201, 2nd Floor, Chinar Plaza, D, Main PWD Road, PWD Housing Society, Islamabad 45710',
-  facebook: 'https://www.facebook.com/isbrentacar.pk', instagram: 'https://www.instagram.com/islamabad_rent_a_car', youtube: 'https://youtube.com/channel/UCU_TywujCjVx2gtF_eY3o2w',
-  tiktok: null, x: 'https://twitter.com/rent_islamabad', snapchat: 'https://www.snapchat.com/add/isbrentacar.pk', linkedin: 'https://www.linkedin.com/in/islamabad-rent-a-car-8a83a2209',
-}
+export const BUSINESS: Business = business
 export const BUSINESS_COLUMNS = `whatsapp,address,${SOCIAL.map(([k]) => k).join(',')}`
 
 /** A number as people type it here (0312 1234567) in the form WhatsApp needs (923121234567). */
@@ -27,14 +26,11 @@ export const phoneLabel = (n: string) => (/^92\d{10}$/.test(n) ? `+92 ${n.slice(
 export const whatsapp = (number: string, text: string) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`
 
 export const CATEGORIES = ['Hatchback', 'Sedan', 'SUV', 'Pickup', 'Van', 'Coaster', 'Luxury'] as const
-export const SERVICES = [
-  ['Airport transfers', 'Pick-up and drop-off at Islamabad International Airport, planned around your flight.'],
-  ['Weddings and events', 'Sedans and luxury cars for the couple, vans and coasters for the guests.'],
-  ['Corporate travel', 'Cars for meetings, visiting guests and staff, by the day or for longer.'],
-  ['Northern tours', 'SUVs, vans and coasters for family and group trips out of the city.'],
-  ['City to city', 'Travel from Islamabad to Rawalpindi, Lahore, Peshawar and beyond.'],
-  ['Daily rental', 'From a small hatchback for errands to a 4x4 for the weekend.'],
-] as const
+export interface Service {
+  slug: string; name: string; short: string; title: string; description: string
+  intro: string[]; good: string[]; tell: string[]; cars: string[]; faq: string[][]; scene?: string
+}
+export const SERVICES = services as Service[]
 
 export interface Car {
   id: number
@@ -66,6 +62,19 @@ export interface Car {
 export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/^\//, '')
 const own = (src: string | null | undefined) => (src?.startsWith('/') ? asset(src) : (src ?? null))
 /** The database keeps shipped photos as "/cars/...", so point them at wherever the site is hosted. */
+/** Cars photographed all the way round have 72 smooth pictures under /turn, at two sizes. Any other set is used as it is. */
+const turns = new Map<string, { list: string[]; start: number }>()
+export function turnOf(frames: string[]) {
+  const key = frames.join()
+  let t = turns.get(key)
+  if (!t) {
+    const slug = /\/cars\/([a-z0-9-]+)-spin-01\.webp$/.exec(frames[0] ?? '')?.[1]
+    const size = window.innerWidth * window.devicePixelRatio > 1000 ? '' : '-s'
+    t = slug ? { list: Array.from({ length: 72 }, (_, i) => asset(`/turn/${slug}${size}/${String(i).padStart(2, '0')}.webp`)), start: 11 } : { list: frames, start: 3 % frames.length }
+    turns.set(key, t)
+  }
+  return t
+}
 export const localPhotos = (c: Car): Car => ({ ...c, photo_front: own(c.photo_front), photo_side: own(c.photo_side), photo_rear: own(c.photo_rear), photo_cutout: own(c.photo_cutout), spin: c.spin?.map(asset) ?? null })
 /** Shipped photos are transparent cut-outs, and so are uploads the dashboard marked "-cut-". Other uploads are ordinary pictures. */
 export const isCutout = (src: string | null | undefined): src is string => Boolean(src && (src.startsWith('/') || /-cut-\d+\.\w+$/.test(src)))
@@ -98,6 +107,8 @@ export function useBusiness() {
   const { business: b } = useSite()
   return {
     ...b, phone: phoneLabel(b.whatsapp), tel: `tel:+${b.whatsapp}`,
+    directions: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b.address)}`,
+    mapEmbed: `https://www.google.com/maps?q=${encodeURIComponent(b.address)}&hl=en&z=16&output=embed`,
     mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`ISB Rent A Car, ${b.address}`)}`,
     chat: (text: string) => whatsapp(b.whatsapp, text),
     social: SOCIAL.flatMap(([key, label]) => (b[key] ? [{ key, label, url: b[key] }] : [])),
@@ -278,11 +289,26 @@ export function useBooked(trip: Trip): Set<number> {
   return ids
 }
 
-const DESCRIPTION = 'Rent a car in Islamabad: hatchbacks, sedans, 4x4s, vans, coasters and luxury cars, with daily prices in rupees.'
+export const SITE: string = site.url
+const HOME_TITLE: string = site.title
+const DESCRIPTION: string = site.description
 export function useTitle(title: string, description = DESCRIPTION) {
+  const { pathname } = useLocation()
   useEffect(() => {
-    document.title = title ? `${title} | ISB Rent A Car` : 'ISB Rent A Car | Car rental in Islamabad'
+    document.title = title ? `${title} | ISB Rent A Car` : HOME_TITLE
     document.querySelector('meta[name="description"]')?.setAttribute('content', description)
-  }, [title, description])
+    // The page that was opened first carries its own address. Keep it right as people move around.
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (link) link.href = `${SITE}${pathname === '/' ? '/' : pathname.replace(/\/$/, '')}`
+  }, [title, description, pathname])
+}
+/** Facts for search engines and AI assistants, such as today's price of a car. Removed again when the page closes. */
+export function useFacts(data: object | null) {
+  const json = data && JSON.stringify({ '@context': 'https://schema.org', ...data })
+  useEffect(() => {
+    if (!json) return
+    const tag = document.head.appendChild(Object.assign(document.createElement('script'), { type: 'application/ld+json', textContent: json }))
+    return () => tag.remove()
+  }, [json])
 }
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches

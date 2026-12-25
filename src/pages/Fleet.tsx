@@ -5,7 +5,7 @@ import { CarCard } from '../components/ui'
 import { CATEGORIES, daysLabel, filterCars, pkr, tripDays, useBooked, useCars, useTitle, useTrip } from '../lib'
 
 export default function Fleet() {
-  useTitle('Fleet and prices', 'Every car we rent in Islamabad, with photos, seats and daily prices in rupees. Enter your dates to see the total for your trip.')
+  useTitle('Cars for rent in Islamabad, with prices', 'Every car we rent in Islamabad, with photos, seats and daily prices in rupees. Enter your dates to see the total for your trip.')
   const cars = useCars()
   const { trip, setTrip } = useTrip()
   const booked = useBooked(trip)

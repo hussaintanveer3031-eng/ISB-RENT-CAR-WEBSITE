@@ -7,10 +7,10 @@ import { BUSINESS, loadSite, reducedMotion, savedTrip, type Site, SiteContext, s
 import Book from './pages/Book'
 import CarPage from './pages/CarPage'
 import Contact from './pages/Contact'
-import Credits from './pages/Credits'
 import Fleet from './pages/Fleet'
 import Gallery from './pages/Gallery'
 import Home from './pages/Home'
+import ServicePage from './pages/ServicePage'
 import Services from './pages/Services'
 
 const Admin = lazy(() => import('./pages/Admin'))
@@ -49,9 +49,9 @@ export default function App() {
               <Route path="/fleet/:slug" element={<CarPage />} />
               <Route path="/book" element={<Book />} />
               <Route path="/services" element={<Services />} />
+              <Route path="/services/:slug" element={<ServicePage />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/contact" element={<Contact />} />
-              <Route path="/credits" element={<Credits />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<div className="page wrap"><h1>Page not found</h1><p><Link className="btn" to="/fleet">See the fleet</Link></p></div>} />
             </Routes>

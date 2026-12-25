@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { type Car, cover, isCutout, pkr, priceLabel, reducedMotion, samePaint } from '../lib'
+import Spin from './Spin'
 import Studio, { Stand } from './Studio'
 import { Arrow, specsOf, VIEWS } from './ui'
 
@@ -42,7 +43,7 @@ export default function Showroom({ cars }: { cars: Car[] }) {
   }, [still])
 
   if (!car) return null
-  const frames = car.spin ? car.spin.slice(3, 10) : VIEWS.map(([k]) => car[k]!)
+  const frames = VIEWS.map(([k]) => car[k]!)
   const at = Math.round(turn * (frames.length - 1))
   const side = Math.round(turn * 2)
   const go = (i: number) => {
@@ -55,7 +56,8 @@ export default function Showroom({ cars }: { cars: Car[] }) {
       <div className="pin">
         <Studio word={car.make}>
           <div className="swap" key={car.slug} role="img" aria-label={`${car.name}, ${VIEWS[side]![1].toLowerCase()}`}>
-            {near && frames.map((src, i) => <div key={src} className={`frame ${i === at ? 'on' : ''} ${car.spin ? 'cut' : ''}`}><Stand src={src} alt="" /></div>)}
+            {near && (car.spin ? <Spin frames={car.spin} name={car.name} to={turn} />
+              : frames.map((src, i) => <div key={src} className={`frame ${i === at ? 'on' : ''}`}><Stand src={src} alt="" /></div>))}
           </div>
         </Studio>
         <div className="showroom-copy wrap">

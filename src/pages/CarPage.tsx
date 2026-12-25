@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import Credit from '../components/Credit'
 import Estimate from '../components/Estimate'
 import Spin from '../components/Spin'
 import Studio from '../components/Studio'
 import { When } from '../components/TripFields'
 import Turn from '../components/Turn'
 import { CarCard, Carousel, Reveal, viewsOf } from '../components/ui'
-import { askAbout, nowInPakistan, pkr, priceLabel, thumb, useBooked, useBusiness, useCars, useTitle, useTrip } from '../lib'
+import { askAbout, nowInPakistan, pkr, priceLabel, SITE, thumb, useBooked, useBusiness, useCars, useFacts, useTitle, useTrip } from '../lib'
 import type { View } from '../three/CarStage'
 
 const CarStage = lazy(() => import('../three/CarStage'))
@@ -36,7 +37,12 @@ export default function CarPage() {
   const car = cars?.find((c) => c.slug === slug)
   const [picked, setView] = useState<View | 'spin' | null>(null)
   const [day, setDay] = useState(false)
-  useTitle(car?.name ?? 'Car', car && `Rent the ${car.name} in Islamabad. ${car.price_day ? `${pkr(car.price_day)} a day.` : 'Price on call.'} Photos, seats and booking.`)
+  useTitle(car ? `${car.name} for rent in Islamabad` : 'Car', car && `Rent a ${car.name} in Islamabad or Rawalpindi. ${car.price_day ? `${pkr(car.price_day)} a day.` : 'Price on call.'} Photos, seats and booking.`)
+  useFacts(car ? {
+    '@type': 'Product', name: car.name, brand: { '@type': 'Brand', name: car.make }, category: car.category,
+    description: `${car.name} for rent in Islamabad`, image: [car.photo_front, car.photo_side, car.photo_rear].flatMap((p) => (p ? [new URL(p, window.location.origin).href] : [])),
+    ...(car.price_day && { offers: { '@type': 'Offer', url: `${SITE}/fleet/${car.slug}`, price: car.price_day, priceCurrency: 'PKR', availability: 'https://schema.org/InStock', businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut', priceSpecification: { '@type': 'UnitPriceSpecification', price: car.price_day, priceCurrency: 'PKR', unitCode: 'DAY' }, seller: { '@id': `${SITE}/#business` } } }),
+  } : null)
   useEffect(() => { setView(null) }, [slug])
   if (!cars) return <div className="page" />
   if (!car) return <div className="page wrap"><h1>This car is not in the fleet</h1><p><Link className="btn" to="/fleet">See all cars</Link></p></div>
@@ -65,7 +71,7 @@ export default function CarPage() {
           <p className="big-price">{priceLabel(car)}{car.price_day && <span> / day</span>}</p>
         </div>
         <div className="views wrap">
-          {turns && <p className="turn-hint">Drag the car to turn it</p>}
+          {turns && <p className="turn-hint">{view === 'spin' ? 'Drag to walk round the car' : 'Drag for the next view'}</p>}
           {turns && <div className="thumbs" role="group" aria-label="View">
             {viewsOf(car).map(([k, l, v]) => <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}><img src={thumb(car[k]!)} alt="" width="640" height="384" /><span>{l}</span></button>)}
             {car.spin && <button type="button" className="word" aria-pressed={view === 'spin'} onClick={() => setView('spin')}><b>360°</b><span>Turn it</span></button>}
@@ -91,6 +97,7 @@ export default function CarPage() {
           {car.features && car.features.length > 0 && <section><h2>Features</h2><ul className="ticks">{car.features.map((x) => <li key={x}>{x}</li>)}</ul></section>}
           <section><h2>Good for</h2><p className="lead">{SUITS[car.category]}</p></section>
           <section><h2>Rental conditions</h2><ul className="ticks">{CONDITIONS.map((x) => <li key={x}>{x}</li>)}</ul></section>
+          <Credit car={car} />
         </div>
         <aside className="panel reserve" id="book">
           <h2>Your dates</h2>

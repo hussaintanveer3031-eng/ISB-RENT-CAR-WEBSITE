@@ -1,0 +1,65 @@
+[
+  {
+    "slug": "wedding-events", "name": "Wedding events", "short": "Luxury cars for the couple, and vans and coasters that keep the guests together.",
+    "title": "Wedding car rental in Islamabad", "description": "Rent a wedding car in Islamabad or Rawalpindi: Mercedes, Audi and Range Rover for the couple, vans and coasters for the guests. Book on WhatsApp.",
+    "intro": ["Arrive in a Mercedes, an Audi or a Range Rover, and move your guests in vans and coasters. One request covers every car for the mehndi, the barat and the walima.", "Tell us the venues and the times for each day. We will suggest the cars and send one price for you to agree."],
+    "good": ["Barat, walima and mehndi", "One request for several cars", "Guests moved between hotel, home and venue"],
+    "tell": ["The dates and the time at each venue", "How many guests need transport", "If you want the car decorated, so we can agree it first"],
+    "cars": ["mercedes-s500", "range-rover-velar", "toyota-coaster-4c", "audi-a5"],
+    "faq": [["Which car suits a wedding?", "Mercedes, Audi and Range Rover models are the usual choice for the couple. For guests, look at the Toyota Hiace, the Grand Cabin and the Coaster."], ["Can I book several cars at once?", "Yes. Send one request with the main car, and write the others in the message. We reply with all of them together."]]
+  },
+  {
+    "slug": "corporate-meetings", "name": "Corporate meetings", "short": "Clean, comfortable cars for meetings, visiting guests and staff, by the day or for longer.",
+    "title": "Corporate car rental in Islamabad", "description": "Cars for business meetings, conferences, visiting guests and staff in Islamabad, from sedans to luxury cars and vans. By the day, week or month.",
+    "intro": ["Meet a visitor at the airport, go from one meeting to the next, or take the whole team to a conference. Choose a sedan for daily work, a luxury car for a guest, or a van for the group.", "For longer needs, ask us for a weekly or monthly price."],
+    "good": ["Meetings, conferences and site visits", "Guests met at the airport", "Weekly and monthly needs"],
+    "tell": ["The dates, and the hours you need the car", "The stops you plan to make", "The name to put on the bill"],
+    "cars": ["mercedes-e300", "honda-civic", "toyota-gli-2022", "toyota-grand-cabin-224"],
+    "faq": [["Can a company rent for a month?", "Yes, ask us for a monthly price. Send the car, the dates and how you will use it."], ["Can you pick up a visitor from the airport?", "Yes. Give us the flight number, the arrival time and the visitor’s name in your message."]]
+  },
+  {
+    "slug": "farewells", "name": "Farewells", "short": "Arrive in style at a school, college, university or office farewell, on your own or as a group.",
+    "title": "Cars for farewells in Islamabad", "description": "Rent a car for a school, college, university or office farewell in Islamabad and Rawalpindi. Sporty sedans, SUVs, pickups and vans for groups.",
+    "intro": ["Make the last day one to remember. Take a sporty sedan or an SUV for a few friends, or a van for the whole group.", "Dates fill up when many schools hold farewells in the same week, so send your request early."],
+    "good": ["School, college and university farewells", "Office farewells and group dinners", "Friends sharing one car"],
+    "tell": ["The date, the venue and the time", "How many of you will travel", "Who will be responsible for the booking"],
+    "cars": ["audi-a5", "toyota-revo", "honda-civic", "toyota-hiace-200"],
+    "faq": [["Can students book a car?", "Ask us first. We will tell you what papers we need and who can sign for the car."], ["Can we rent for one evening?", "Prices are for one day. Tell us your hours and we will tell you the price."]]
+  },
+  {
+    "slug": "airport-transfers", "name": "Airport transfers", "short": "Pick-up and drop-off at Islamabad International Airport, planned around your flight.",
+    "title": "Islamabad airport car rental and transfers", "description": "Pick-up and drop-off at Islamabad International Airport, planned around your flight. Choose a sedan, SUV or van and book on WhatsApp.",
+    "intro": ["Send us your flight number and we will plan the pick-up around it. For a family with luggage, an SUV or a van is easier than a sedan."],
+    "good": ["Arrivals and departures", "Families with luggage", "Visitors who are new to the city"],
+    "tell": ["The flight number and the time", "How many people and bags", "Where you are going from the airport"],
+    "cars": ["toyota-gli-2022", "toyota-fortuner", "toyota-hiace-200", "mercedes-e300"], "scene": "airport",
+    "faq": [["Can I get the car at the airport?", "Enter the airport as your pick-up place. We will confirm where to meet you."]]
+  },
+  {
+    "slug": "northern-tours", "name": "Northern tours", "short": "SUVs, vans and coasters for the mountain roads to Naran, Hunza, Skardu and beyond.",
+    "title": "Cars for northern Pakistan tours from Islamabad", "description": "Rent a 4x4, van or coaster in Islamabad for Naran, Hunza, Skardu, Swat and other northern areas. See seats and daily prices.",
+    "intro": ["Choose a Prado, a Fortuner or a Revo for rough mountain roads, or a van or a coaster for a bigger group. Tell us the route and we will tell you which car suits it."],
+    "good": ["Naran, Hunza, Skardu and Swat", "Families and tour groups", "Trips of several days"],
+    "tell": ["Your route and the number of nights", "How many people and how much luggage", "The month, because some passes close for snow"],
+    "cars": ["land-cruiser-prado-2019", "toyota-fortuner", "toyota-revo", "toyota-coaster-4c"], "scene": "north",
+    "faq": [["Which car is best for Hunza or Skardu?", "An SUV such as the Prado or the Fortuner suits most families. For a bigger group, look at a van or a coaster. We will check the car against your route."]]
+  },
+  {
+    "slug": "city-to-city", "name": "City to city", "short": "Travel from Islamabad to Rawalpindi, Lahore, Peshawar and beyond.",
+    "title": "Islamabad to Lahore, Peshawar and other cities by car", "description": "Rent a car from Islamabad or Rawalpindi to Lahore, Peshawar, Faisalabad, Multan and other cities. Sedans, SUVs and vans with daily prices.",
+    "intro": ["Go to Lahore for the day, or stay a few nights and come back when it suits you. Sedans are comfortable on the motorway, and vans keep a group together."],
+    "good": ["Lahore, Peshawar, Faisalabad and Multan", "Same-day returns and longer stays", "Family visits and business trips"],
+    "tell": ["Where you are going, and when you come back", "How many people will travel", "If you want a driver"],
+    "cars": ["toyota-hiace-200", "toyota-gli-2017", "honda-city", "changan-oshan-x7"],
+    "faq": [["Are motorway tolls and fuel included?", "Ask us when you book. We tell you what the price includes before you agree to anything."]]
+  },
+  {
+    "slug": "daily-rental", "name": "Daily rental", "short": "From a small hatchback for errands to a 4x4 for the weekend.",
+    "title": "Daily car rental in Islamabad and Rawalpindi", "description": "Rent a car by the day in Islamabad and Rawalpindi, from a Suzuki Alto to a Land Cruiser. See the price in rupees before you ask.",
+    "intro": ["Take a car for a day of errands, a weekend or a few weeks. Every car on the site shows its daily price in rupees, or says that we quote it for your trip."],
+    "good": ["Errands and family visits", "Weekends", "A spare car while yours is in the workshop"],
+    "tell": ["The dates and times", "The pick-up place", "The size of car you like"],
+    "cars": ["suzuki-alto", "suzuki-cultus", "toyota-yaris", "honda-brv"], "scene": "city",
+    "faq": [["What is the cheapest car to rent?", "The fleet page can sort the cars by price. Small hatchbacks, such as the Suzuki Alto, usually cost the least."]]
+  }
+]

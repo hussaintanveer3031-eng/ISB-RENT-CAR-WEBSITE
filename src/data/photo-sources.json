@@ -613,7 +613,8 @@
   "by": "Ali Mujtaba",
   "licence": "CC BY-SA 4.0",
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Ali_Mujtaba_WLM2021_FAISAL_MOSQUE_4.jpg"
+  "page": "https://commons.wikimedia.org/wiki/File:Ali_Mujtaba_WLM2021_FAISAL_MOSQUE_4.jpg",
+  "scene": "city"
  },
  {
   "car": "Islamabad International Airport",
@@ -621,7 +622,8 @@
   "by": "AviatorCookie",
   "licence": "CC BY-SA 4.0",
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Islamabad_International_Airport.jpg"
+  "page": "https://commons.wikimedia.org/wiki/File:Islamabad_International_Airport.jpg",
+  "scene": "airport"
  },
  {
   "car": "Mountain highway",
@@ -629,6 +631,7 @@
   "by": "Meeran nabi khan",
   "licence": "CC BY-SA 4.0",
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Highway_To_Heavens.jpg"
+  "page": "https://commons.wikimedia.org/wiki/File:Highway_To_Heavens.jpg",
+  "scene": "north"
  }
 ]

@@ -1,12 +1,11 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import Places from '../components/Places'
 import Proof from '../components/Proof'
 import Showroom from '../components/Showroom'
 import { TripSearch } from '../components/TripFields'
 import TypePanels from '../components/TypePanels'
 import { Arrow, CarCard, Carousel, Faq, Reveal, Steps } from '../components/ui'
-import { isCutout, pkr, useBusiness, useCars, useTitle } from '../lib'
+import { isCutout, pkr, SERVICES, useBusiness, useCars, useTitle } from '../lib'
 
 const FloatingFleet = lazy(() => import('../three/FloatingFleet'))
 
@@ -44,7 +43,7 @@ export default function Home() {
           <div className="hero-copy" ref={copy}>
             <div className="wrap">
               <h1><span>Every road out of</span> <span>Islamabad starts here</span></h1>
-              <p>{cars ? `${cars.length} cars` : 'Cars'}, from a city hatchback to a 4x4 or a coaster{lowest && Number.isFinite(lowest) ? `. From ${pkr(lowest)} a day.` : '.'}</p>
+              <p>{cars ? `${cars.length} cars` : 'Cars'} for rent in Islamabad, from a city hatchback to a 4x4 or a coaster{lowest && Number.isFinite(lowest) ? `. From ${pkr(lowest)} a day.` : '.'}</p>
               <TripSearch />
             </div>
           </div>
@@ -62,8 +61,6 @@ export default function Home() {
         </div>
       </section>
 
-      <Places />
-
       <section className="block">
         <Reveal className="wrap head"><h2>Pick by type</h2></Reveal>
         {cars && <TypePanels cars={cars} />}
@@ -72,6 +69,13 @@ export default function Home() {
       <section className="block wrap">
         <Reveal><h2>How booking works</h2></Reveal>
         <Steps />
+      </section>
+
+      <section className="light">
+        <div className="block wrap split">
+          <Reveal><h2>What people book us for</h2><Link className="link" to="/services" viewTransition>All services <Arrow /></Link></Reveal>
+          <ul className="lines">{SERVICES.map((s, i) => <li key={s.slug}><Reveal delay={i * 40}><Link to={`/services/${s.slug}`} viewTransition><b>{s.name}</b><span>{s.short}</span></Link></Reveal></li>)}</ul>
+        </div>
       </section>
 
       <Proof />

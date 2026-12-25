@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { checkPerson, EMPTY_PERSON, type Person, SERVICES, useRequest } from '../lib'
 import Sent from './Sent'
+import { Brand } from './Social'
 
 type FieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'name' | 'value'> & { name: string; label: string; value: string; onValue: (v: string) => void; error?: string }
 export function Field({ label, onValue, error, ...props }: FieldProps) {
@@ -33,19 +34,19 @@ export default function EnquiryForm() {
     await send(v)
   }
 
-  if (state.at === 'sent') return <div className="panel light" role="status"><Sent saved={state.ref} url={state.url} phone={v.phone} /></div>
+  if (state.at === 'sent') return <div className="light message" role="status"><Sent saved={state.ref} url={state.url} phone={v.phone} /></div>
   return (
-    <form ref={form} className="panel light form" onSubmit={submit} noValidate>
-      <h2 className="wide">Send a message</h2>
+    <form ref={form} className="light message form" onSubmit={submit} noValidate>
+      <div className="wide"><h2>Send a message</h2><p className="muted">It opens in WhatsApp, ready to send. We reply to the number you give.</p></div>
+      <fieldset className="wide asks"><legend>What do you need?</legend>
+        {[...SERVICES.map((s) => s.name), 'Something else'].map((s) => <label key={s}><input type="radio" name="service" value={s} checked={v.service === s} onChange={() => set('service')(s)} />{s}</label>)}
+      </fieldset>
       <Field name="name" label="Name" value={v.name} onValue={set('name')} error={errors.name} autoComplete="name" maxLength={80} />
       <Field name="phone" label="Phone or WhatsApp" value={v.phone} onValue={set('phone')} error={errors.phone} type="tel" autoComplete="tel" maxLength={20} />
-      <Field name="email" label="Email (optional)" value={v.email} onValue={set('email')} error={errors.email} type="email" autoComplete="email" maxLength={120} />
-      <label className="field"><span>Service (optional)</span>
-        <select name="service" value={v.service} onChange={(e) => set('service')(e.target.value)}><option value="">Not sure yet</option>{SERVICES.map(([s]) => <option key={s}>{s}</option>)}</select>
-      </label>
-      <label className="field wide"><span>Message</span><textarea name="message" rows={5} maxLength={2000} value={v.message} onChange={(e) => set('message')(e.target.value)} /></label>
+      <div className="wide"><Field name="email" label="Email (optional)" value={v.email} onValue={set('email')} error={errors.email} type="email" autoComplete="email" maxLength={120} /></div>
+      <label className="field wide"><span>Message</span><textarea name="message" rows={4} maxLength={2000} value={v.message} onChange={(e) => set('message')(e.target.value)} /></label>
       <label className="trap" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
-      <div className="wide row"><button className="btn red" disabled={state.at === 'sending'}>{state.at === 'sending' ? 'Opening WhatsApp' : 'Send on WhatsApp'}</button></div>
+      <div className="wide row"><button className="btn red" disabled={state.at === 'sending'}><Brand name="whatsapp" />{state.at === 'sending' ? 'Opening WhatsApp' : 'Send on WhatsApp'}</button><span className="muted">No account or payment needed.</span></div>
     </form>
   )
 }

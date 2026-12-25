@@ -12,7 +12,10 @@ Built with React, TypeScript, three.js and Supabase.
 
 - Cars, prices and enquiries live in Supabase. `src/data/cars.json` is a copy used only if the database cannot be reached and the visitor has not been here before.
 - `src/three/car.ts` builds the 3D cars in code, one per body type. `public/models` holds pictures of them, shown only for a car with no photo at all.
-- `src/components/Places.tsx` holds the wide scenes (`public/places`). `Proof.tsx` shows real reviews and office photos from the dashboard, and nothing until there are some.
+- `Proof.tsx` shows real reviews and office photos from the dashboard, and nothing until there are some.
+- Services, common questions, the address and the site's own address and description are plain JSON in `src/data` (`services`, `faq`, `business`, `site`). The pages, the search engine text and the sitemap all read the same files.
+- `src/components/Spin.tsx` turns a car from 72 pictures in `public/turn/<car>` (and a small set in `<car>-s`). A car gets it when the `spin` column in the database holds `/cars/<car>-spin-01.webp`. Other cars slide between their photos (`Turn.tsx`).
+- Some photos are free to use only if the photographer is named. `src/components/Credit.tsx` shows that line on those cars, from `src/data/photo-sources.json`. Keep it as long as those photos are used.
 - `supabase/migrations` holds the database schema and `supabase/seed.sql` the first car list.
 - `vercel.json` sets the security headers. On another host, set the same ones there.
 
@@ -23,7 +26,7 @@ Built with React, TypeScript, three.js and Supabase.
 
 ## Publish
 
-- GitHub Pages: `npm run build:pages`, then push the contents of `dist/` to the `gh-pages` branch. `scripts/pages.mjs` writes a page for every address, because Pages cannot rewrite them.
+- GitHub Pages: `npm run build:pages`, then push the contents of `dist/` to the `gh-pages` branch. `scripts/pages.mjs` writes a page for every address, because Pages cannot rewrite them, with the title, text and facts that search engines read, plus `sitemap.xml`, `robots.txt` and `llms.txt`. When the site moves to its own domain, change `url` in `src/data/site.json` and the addresses in `index.html`.
 - Vercel or your own domain: `npm run build`. `vercel.json` already holds the settings.
 
 ## Dashboard

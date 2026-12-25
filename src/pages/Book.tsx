@@ -128,7 +128,7 @@ export default function Book() {
             <Field name="phone" label="Phone or WhatsApp" value={person.phone} onValue={set('phone')} error={errors.phone} type="tel" autoComplete="tel" maxLength={20} />
             <Field name="email" label="Email (optional)" value={person.email} onValue={set('email')} error={errors.email} type="email" autoComplete="email" maxLength={120} />
             <label className="field"><span>What is it for? (optional)</span>
-              <select name="service" value={person.service} onChange={(e) => set('service')(e.target.value)}><option value="">Not sure yet</option>{SERVICES.map(([s]) => <option key={s}>{s}</option>)}</select>
+              <select name="service" value={person.service} onChange={(e) => set('service')(e.target.value)}><option value="">Not sure yet</option>{SERVICES.map((s) => <option key={s.slug}>{s.name}</option>)}</select>
             </label>
             <label className="field wide"><span>Anything else? (optional)</span><textarea name="message" rows={4} maxLength={2000} value={person.message} onChange={(e) => set('message')(e.target.value)} /></label>
             <label className="trap" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>
