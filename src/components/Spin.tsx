@@ -19,7 +19,9 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
 
   useEffect(() => {
     const c = canvas.current!, g = c.getContext('2d')!, st = s.current
-    const pics = list.map(() => new Image()), ready = new Set<number>()
+    const pics = list.map(() => new Image()), ready = new Set<number>(), tried = new Set<number>()
+    // The slow turn may run as long as the next few pictures are here.
+    const ahead = () => { for (let i = 0; i < Math.min(8, n); i++) if (!tried.has(wrap(Math.floor(st.at) + i, n))) return false; return true }
     let raf = 0, last = 0, shown = -1, seen = false, live = true
     const still = reducedMotion()
 
@@ -48,7 +50,7 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
       raf = 0
       const dt = Math.min(50, now - (last || now))
       last = now
-      const auto = !still && st.left > 0 && ready.size === n && now > st.idle
+      const auto = !still && st.left > 0 && ahead() && now > st.idle
       if (st.goal >= 0) {
         st.v = Math.abs(st.goal - st.at) < 0.05 ? 0 : 1
         st.at += (st.goal - st.at) * (1 - Math.exp(-dt / 110))
@@ -66,21 +68,22 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
     }
     wake.current = () => { raf ||= requestAnimationFrame(tick) }
 
-    // The first picture, then every eighth, fourth and second, so the car can be turned long before all have arrived.
+    // The first picture, then one in six for quick drags, then the rest in the order the slow turn needs them.
     const order: number[] = []
-    for (const gap of [n, 12, 6, 3, 1]) for (let i = 0; i < n; i += gap) { const j = (start + i) % n; if (!order.includes(j)) order.push(j) }
+    for (const gap of [n, 6, 1]) for (let i = 0; i < n; i += gap) { const j = (start + i) % n; if (!order.includes(j)) order.push(j) }
     const load = async () => {
       while (live && order.length) {
         const i = order.shift()!, p = pics[i]!
         p.src = list[i]!
-        try { await p.decode() } catch { continue }
+        try { await p.decode() } catch { tried.add(i); continue }
         if (!live) return
         ready.add(i)
+        tried.add(i)
         shown = -1
         wake.current()
       }
     }
-    void load().then(() => Promise.all([load(), load(), load(), load(), load(), load()]))
+    void load().then(() => Promise.all(Array.from({ length: 12 }, load)))
 
     const io = new IntersectionObserver(([e]) => { seen = Boolean(e?.isIntersecting); if (seen) wake.current() })
     io.observe(c)
