@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hussaintanveer3031-eng.github.io/ISB-RENT-CAR-WEBSITE/sitemap.xml
