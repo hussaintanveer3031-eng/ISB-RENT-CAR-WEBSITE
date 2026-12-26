@@ -39,3 +39,9 @@ Built with React, TypeScript, three.js and Supabase.
       with c as (select encode(extensions.gen_random_bytes(20), 'hex') code),
            i as (insert into private.admin_invites (code_hash) select private.invite_hash(code) from c)
       select code from c;
+
+## Cars on the ramp
+
+`src/data/stance.json` holds, for every photo in `public/cars`, the camera angle and the spot where the car meets the ground (worked out from its tyres), plus the car's length, width, wheelbase and track. `Ground.tsx` draws the ramp and the shadow with that same camera, so the tyres always touch it. A new photo without an entry gets a plain three-quarter ramp.
+
+`public/turn/<car>` is a set of 72 pictures, one every 5 degrees, and `<car>.move` says how each point moves between two pictures. `turntable.ts` uses both to turn the car smoothly at any angle.

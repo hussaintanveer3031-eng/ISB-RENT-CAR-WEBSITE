@@ -150,20 +150,35 @@ h1:focus, h2:focus { outline: none; }
 .set-wall i:nth-child(3) { width: 8%; left: 51.5%; top: 15.5%; rotate: -24deg; }
 .set-word { position: absolute; left: 61%; top: 15%; width: min(62vw, 74rem); max-width: none; translate: -50% 0; overflow: visible; opacity: calc(0.1 + 0.9 * var(--lit)); }
 .set-word text { font-size: 170px; font-weight: 760; font-stretch: 125%; fill: rgb(255 255 255 / 0.13); stroke: rgb(255 255 255 / 0.42); stroke-width: 1.4; }
-.set-floor { position: absolute; left: 50%; bottom: 13%; width: min(76vw, 138svh, 92rem); aspect-ratio: 6.4; translate: -50% 50%; border-radius: 50%; background: radial-gradient(closest-side, #2e2e32, #19191b 82%, #29292c); border: 1px solid rgb(255 255 255 / calc(0.08 + 0.5 * var(--lit))); box-shadow: 0 0.7rem 0 -1px #050506, 0 0 calc(5rem * var(--lit)) rgb(255 255 255 / calc(0.3 * var(--lit))), inset 0 0 0 0.55rem rgb(0 0 0 / 0.35); }
-.set-car { position: absolute; left: 50%; bottom: 13%; width: min(66vw, 108svh, 78rem); aspect-ratio: 5 / 3; translate: -50% 4%; filter: brightness(calc(0.1 + 0.9 * var(--lit))); }
+/* The ramp: a true circle, tipped back by the camera angle of the photo that stands on it. */
+.ground { position: absolute; left: 50%; top: var(--y); width: 0; height: 0; perspective: var(--far); perspective-origin: 0 0; }
+.ground > * { position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size); max-width: none; border-radius: 50%; }
+.ground > i { background: #141416; transform: rotateX(var(--tilt)) translateZ(var(--rim)); box-shadow: 0 0 2rem 0.4rem rgb(255 255 255 / 0.22), 0 0 8rem 2rem rgb(255 255 255 / 0.12); }
+.ground > svg { transform: rotateX(var(--tilt)) rotateZ(var(--turn)); overflow: visible; will-change: transform; }
+.ground stop:nth-child(1) { stop-color: #55555c; }
+.ground stop:nth-child(2) { stop-color: #2c2c31; }
+.ground stop:nth-child(3) { stop-color: #3a3a40; }
+.ground .top { stroke: rgb(255 255 255 / 0.6); stroke-width: 2.5; }
+.ground .groove, .ground .marks { fill: none; stroke: #0b0b0d; stroke-width: 3; }
+.ground .marks { stroke: rgb(255 255 255 / 0.42); stroke-width: 7; }
+.ground .shade { fill: #000; opacity: 0.8; }
+.ground g { fill: #000; }
+/* In the showroom one ramp serves all the photos of a car, so it turns and tips to the next camera angle. */
+.showroom .swap > .ground { transition: top 0.5s var(--out), perspective 0.5s var(--out); }
+.showroom .swap > .ground > * { transition: transform 0.5s var(--out), width 0.5s var(--out), height 0.5s var(--out), left 0.5s var(--out), top 0.5s var(--out); }
+.stand { position: absolute; inset: 0; }
+.set-car { position: absolute; left: 50%; bottom: 13%; width: min(66vw, 108svh, 78rem); aspect-ratio: 5 / 3; translate: -50% 4%; container-type: size; filter: brightness(calc(0.1 + 0.9 * var(--lit))); }
 .swap, .frame { position: absolute; inset: 0; }
-.frame { opacity: 0; transition: opacity 0.45s; }
-.frame.on { opacity: 1; }
+/* One photo leaves before the next arrives, so two cars are never drawn over each other. */
+.frame { opacity: 0; transition: opacity 0.14s; }
+.frame.on { opacity: 1; transition: opacity 0.3s 0.12s; }
 .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.frame .mirror { transform: scaleY(-1); transform-origin: 50% 94.2%; opacity: 0.2; mask-image: linear-gradient(transparent 62%, #000 95%); }
-.frame::before { content: ''; position: absolute; inset: 88% 8% -1%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent); }
 .set-car .upload { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-card); }
 
 .showroom { --lit: 0; height: 360svh; }
 .showroom .set { --lit: inherit; }
 .showroom.still { height: auto; --lit: 1; }
-.showroom .set-floor, .showroom .set-car { bottom: 24%; }
+.showroom .set-car { bottom: 24%; }
 .showroom-copy { position: absolute; inset: 6.4rem 0 auto; display: flex; justify-content: space-between; align-items: start; opacity: var(--lit); }
 .showroom-copy h2 { max-width: 9em; }
 .showroom-copy .rise { display: grid; gap: 0.5rem; }
@@ -291,7 +306,7 @@ h1:focus, h2:focus { outline: none; }
 /* Car page */
 .crumb { color: #c5c5c8; margin-bottom: 0.7rem; }
 .car-hero { position: relative; height: min(100svh, 62rem); min-height: 40rem; overflow: hidden; background: #060607; }
-.car-hero .set-floor, .car-hero .set-car { bottom: 23%; }
+.car-hero .set-car { bottom: 23%; }
 .car-hero .set-car { width: min(66vw, 98svh, 74rem); }
 .car-title { position: absolute; inset: 7rem 0 auto; pointer-events: none; }
 .car-title a { pointer-events: auto; }
@@ -305,11 +320,18 @@ h1:focus, h2:focus { outline: none; }
 .thumbs .word { display: grid; align-content: end; width: 5.4rem; }
 .thumbs .word b { font-size: 1.25rem; font-weight: 640; }
 .lights { margin-left: auto; background: rgb(14 14 16 / 0.86); }
-.set-wall, .set-floor, .set, .set-word text { transition: background 0.6s, fill 0.6s, stroke 0.6s; }
+.set-wall, .set, .set-word text { transition: background 0.6s, fill 0.6s, stroke 0.6s; }
 .day .set { background: #d9d9d6; }
 .day .set-wall { background: radial-gradient(70% 60% at 50% 40%, #fff, #e2e2df 60%, transparent 90%), linear-gradient(transparent 62%, #cfcfcb 62.2%, #bdbdb8); }
 .day .set-word text { fill: rgb(0 0 0 / 0.06); stroke: rgb(0 0 0 / 0.3); }
-.day .set-floor { background: radial-gradient(closest-side, #f4f4f1, #deded9 84%, #fff); border-color: #fff; box-shadow: 0 0.7rem 0 -1px #a9a9a4, 0 0 4rem rgb(255 255 255 / 0.7); }
+.day .ground > i { background: #a9a9a4; box-shadow: 0 0 4rem 1rem rgb(255 255 255 / 0.7); }
+.day .ground stop:nth-child(1) { stop-color: #f4f4f1; }
+.day .ground stop:nth-child(2) { stop-color: #deded9; }
+.day .ground stop:nth-child(3) { stop-color: #fff; }
+.day .ground .top { stroke: #fff; }
+.day .ground .groove { stroke: #c4c4bf; }
+.day .ground .marks { stroke: rgb(0 0 0 / 0.35); }
+.day .ground .shade { opacity: 0.5; }
 .day .car-title, .day .crumb, .day .car-title span { color: #131315; }
 .day::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 6rem; background: linear-gradient(rgb(10 10 11 / 0.85), transparent); pointer-events: none; }
 .spin { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; }
@@ -323,6 +345,9 @@ h1:focus, h2:focus { outline: none; }
 .strip-of { --dx: 0px; position: absolute; inset: 0; transform: translateX(calc(var(--at) * -100vw + var(--dx))); transition: transform 0.6s var(--out); }
 .turn.held .strip-of { transition: none; }
 .turn .frame { right: auto; width: 100%; opacity: 1; }
+/* The ramps beside this one show only while the photos move. */
+.turn .frame .ground { opacity: 0; transition: opacity 0.35s; }
+.turn .frame.on .ground, .turn.held .ground { opacity: 1; }
 .turn img { -webkit-user-drag: none; }
 .views { pointer-events: none; }
 .views > * { pointer-events: auto; }
@@ -428,7 +453,7 @@ dd { font-weight: 560; text-align: right; }
 .stage.tall { aspect-ratio: 21 / 9; min-height: 20rem; width: 100%; }
 .turntable { position: relative; height: min(86svh, 50rem); margin-top: 1.5rem; }
 .turntable .set { border-radius: var(--r-card); }
-.turntable .set-floor, .turntable .set-car { bottom: 20%; }
+.turntable .set-car { bottom: 20%; }
 .turntable .set-word { left: 50%; top: 9%; width: 80%; }
 .turntable .chips { position: absolute; inset: auto 1.25rem 1.25rem; margin: 0; padding: 0; }
 .stage-fail { position: absolute; inset: 0; display: grid; place-content: center; padding: 1rem; text-align: center; }
@@ -609,9 +634,8 @@ img[src*='/public/photos/']:not([src*='-cut-']) { aspect-ratio: 5 / 3; object-fi
   .panels img { width: 21rem; filter: none; }
   .panels small { opacity: 1; }
   .set-car, .car-hero .set-car { width: min(92vw, 80svh); }
-  .set-floor { width: min(104vw, 92svh); }
   .set-word { left: 50%; width: 94vw; top: 34%; }
-  .showroom .set-floor, .showroom .set-car { bottom: 27%; }
+  .showroom .set-car { bottom: 27%; }
   .buy-bar { position: sticky; bottom: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem var(--edge-pad) calc(0.7rem + env(safe-area-inset-bottom)); background: rgb(10 10 11 / 0.95); border-top: 1px solid var(--line); }
   .buy-bar p { font-weight: 640; font-size: 1.2rem; }
   .buy-bar span { color: var(--soft); font-size: 0.94rem; font-weight: 400; }
@@ -661,7 +685,7 @@ img[src*='/public/photos/']:not([src*='-cut-']) { aspect-ratio: 5 / 3; object-fi
   .car-hero { height: 88svh; min-height: 36rem; }
   .car-title { inset-block-start: 5.6rem; }
   .car-hero .set-word { top: 37%; }
-  .car-hero .set-floor, .car-hero .set-car { bottom: 28%; }
+  .car-hero .set-car { bottom: 28%; }
   .views { flex-direction: column-reverse; align-items: stretch; gap: 0.6rem; }
   .views .lights { align-self: end; }
   .thumbs button, .thumbs .word { flex: 1; width: auto; min-width: 0; padding: 0.4rem 0.3rem 0.5rem; }

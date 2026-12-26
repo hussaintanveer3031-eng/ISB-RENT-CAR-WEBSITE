@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Credit from '../components/Credit'
 import Estimate from '../components/Estimate'
 import Spin from '../components/Spin'
+import Ground from '../components/Ground'
 import Studio from '../components/Studio'
 import { When } from '../components/TripFields'
 import Turn from '../components/Turn'
@@ -63,7 +64,7 @@ export default function CarPage() {
         <Studio word={car.make}>
           {view === 'spin' && car.spin ? <Spin key={car.slug} frames={car.spin} name={car.name} once />
             : photo ? <Turn key={car.slug} shots={shots} view={view as View} onView={setView} name={car.name} />
-            : <Suspense><CarStage shape={car.shape} view="three" drag stand label={`3D model of a ${car.category.toLowerCase()}, drag to turn`} /></Suspense>}
+            : <Suspense><Ground stance={null} /><CarStage shape={car.shape} view="three" drag stand label={`3D model of a ${car.category.toLowerCase()}, drag to turn`} /></Suspense>}
         </Studio>
         <div className="car-title wrap">
           <p className="crumb"><Link to="/fleet" viewTransition>Fleet</Link> / <Link to={`/fleet?type=${car.category}`} viewTransition>{car.category}</Link></p>

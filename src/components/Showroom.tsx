@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { type Car, cover, isCutout, pkr, priceLabel, reducedMotion, samePaint } from '../lib'
+import { type Car, cover, isCutout, pkr, priceLabel, reducedMotion, samePaint, stanceOf } from '../lib'
+import Ground from './Ground'
 import Spin from './Spin'
 import Studio, { Stand } from './Studio'
 import { Arrow, specsOf, VIEWS } from './ui'
@@ -57,7 +58,10 @@ export default function Showroom({ cars }: { cars: Car[] }) {
         <Studio word={car.make}>
           <div className="swap" key={car.slug} role="img" aria-label={`${car.name}, ${VIEWS[side]![1].toLowerCase()}`}>
             {near && (car.spin ? <Spin frames={car.spin} name={car.name} to={turn} />
-              : frames.map((src, i) => <div key={src} className={`frame ${i === at ? 'on' : ''}`}><Stand src={src} alt="" /></div>))}
+              : <>
+                <Ground stance={stanceOf(frames[at]!)} />
+                {frames.map((src, i) => <div key={src} className={`frame ${i === at ? 'on' : ''}`}><Stand src={src} alt="" ground={false} /></div>)}
+              </>)}
           </div>
         </Studio>
         <div className="showroom-copy wrap">

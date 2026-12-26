@@ -25,22 +25,47 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     renderer.toneMapping = THREE.NoToneMapping
     const still = reducedMotion()
     const scene = new THREE.Scene()
-    scene.fog = new THREE.Fog('#0a0a0b', 9, 44)
+    scene.fog = new THREE.Fog('#1c1c1f', 9, 46)
     const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 140)
     const loader = new THREE.TextureLoader()
     const geo = new THREE.PlaneGeometry(1, 1)
     const items: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; i: number; angle: number; r: number; z: number; phase: number; car: Car }[] = []
+
+    const dress = (t: THREE.Texture) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy() }
+    /** Close to the camera a car gets its full-size photo. Once it has gone past, that memory is freed. */
+    let loading = 0, live = true
+    const sharpen = (it: (typeof items)[number], close: boolean, gone: boolean) => {
+      const { userData } = it.mesh, m = it.mesh.material, src = it.car.photo_cutout
+      if (close && !userData.full && src && userData.ready && loading < 3) {
+        loading++
+        userData.full = 'loading'
+        loader.load(src, (t) => {
+          loading--
+          if (!live) return t.dispose()
+          dress(t)
+          renderer.initTexture(t)
+          userData.full = t
+          m.map = t
+        }, undefined, () => { loading--; userData.full = 'none' })
+      } else if (gone && userData.full instanceof THREE.Texture && m.opacity < 0.01) {
+        m.map = userData.small as THREE.Texture
+        userData.full.dispose()
+        userData.full = undefined
+      }
+    }
 
     // The best photos open the page. If one is hidden on the dashboard, a featured car takes its place.
     const rank = (c: Car) => { const i = LEAD.indexOf(c.slug); return i < 0 || !c.photo_cutout ? LEAD.length : i }
     const order = [...cars].sort((a, b) => rank(a) - rank(b) || Number(!!b.photo_cutout) - Number(!!a.photo_cutout) || Number(b.featured) - Number(a.featured) || a.sort - b.sort)
     order.forEach((car, i) => {
       const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      // Take a slightly finer step of the picture than usual, so a moving car keeps its edges.
+      mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.7 )')) }
       const mesh = new THREE.Mesh(geo, mat)
       loader.load(floating(car), (t) => {
-        t.colorSpace = THREE.SRGBColorSpace
-        t.anisotropy = 4
-        mat.map = t
+        dress(t)
+        mesh.userData.small = t
+        mat.map ??= t
         mat.needsUpdate = true
         const { width, height } = t.image as { width: number; height: number }
         mesh.userData.ratio = height / width
@@ -65,7 +90,7 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     const pointer = new THREE.Vector2(), eased = new THREE.Vector2(), ray = new THREE.Raycaster()
     let hover: (typeof items)[number] | undefined
     let inside = false, spreadX = 1, spreadY = 1, scroll = 0, raf = 0, visible = true
-    let tall = false
+    let tall = false, zoom = 1000
     const size = (it: (typeof items)[number]) => {
       const w = (tall ? TALL : WIDE)[it.i]?.[3] ?? (it.car.shape === 'bus' ? 4.5 : it.car.shape === 'hatch' ? 3.3 : 4)
       it.mesh.scale.set(w, w * ((it.mesh.userData.ratio as number | undefined) ?? 0.6), 1)
@@ -78,6 +103,7 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
       // Keep the whole spiral in view on tall phone screens.
       camera.fov = w < h ? 62 : 46
       tall = w < h
+      zoom = (h * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
       items.forEach(size)
       spreadX = clamp(camera.aspect * 0.78, 0.42, 1.35); spreadY = w < h ? 1.15 : 0.72
       // The headline sits at the bottom, so the flight path is centred higher up.
@@ -120,7 +146,9 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
         const x = lead ? lead[0] * (tall ? 1 : Math.min(1.15, camera.aspect / 1.6)) : Math.cos(a) * it.r * spreadX, y = lead ? lead[1] : Math.sin(a) * it.r * spreadY
         it.mesh.position.set(x, y + Math.sin(t * 0.7 + it.phase) * (lead ? 0.08 : 0.14), z)
         it.mesh.rotation.set(0, Math.sin(t * 0.35 + it.phase) * 0.16 - Math.cos(a) * 0.22, Math.sin(t * 0.5 + it.phase) * 0.025)
-        const goal = it.mesh.userData.ready ? clamp((near - 1.2) / 2.2, 0, 1) * (lead ? 1 : clamp((scroll - 0.02) / 0.1, 0, 1)) : 0
+        const goal = it.mesh.userData.ready ? clamp((near - 2.5) / 1.6, 0, 1) * (lead ? 1 : clamp((scroll - 0.02) / 0.1, 0, 1)) : 0
+        // Its width on the screen in real pixels tells which photo it needs.
+        sharpen(it, near > 2 && (it.mesh.scale.x * zoom) / near > 380, near < 1 || near > 16)
         const m = it.mesh.material
         m.opacity += (goal - m.opacity) * (still ? 1 : Math.min(1, dt * 4))
         m.color.setScalar(it === hover ? 1.12 : 1)
@@ -139,12 +167,12 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     document.addEventListener('pointerleave', leave)
     el.addEventListener('click', click)
     return () => {
-      cancelAnimationFrame(raf); visible = false
+      cancelAnimationFrame(raf); visible = false; live = false
       ro.disconnect(); io.disconnect()
       window.removeEventListener('pointermove', move)
       document.removeEventListener('pointerleave', leave)
       el.removeEventListener('click', click)
-      items.forEach((i) => { i.mesh.material.map?.dispose(); i.mesh.material.dispose() })
+      items.forEach((i) => { i.mesh.material.map?.dispose(); (i.mesh.userData.small as THREE.Texture | undefined)?.dispose(); i.mesh.material.dispose() })
       geo.dispose(); dust.dispose(); dustMat.dispose(); renderer.dispose()
     }
   }, [cars, track])

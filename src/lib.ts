@@ -5,6 +5,7 @@ import business from './data/business.json'
 import bundled from './data/cars.json'
 import services from './data/services.json'
 import site from './data/site.json'
+import stances from './data/stance.json'
 import type { Shape } from './three/car'
 
 // The publishable key is meant to be public: row level security decides what it can do.
@@ -63,17 +64,29 @@ export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/
 const own = (src: string | null | undefined) => (src?.startsWith('/') ? asset(src) : (src ?? null))
 /** The database keeps shipped photos as "/cars/...", so point them at wherever the site is hosted. */
 /** Cars photographed all the way round have 72 smooth pictures under /turn, at two sizes. Any other set is used as it is. */
-const turns = new Map<string, { list: string[]; start: number }>()
+const turns = new Map<string, { list: string[]; start: number; stance: Stance | null; flow: string | null }>()
 export function turnOf(frames: string[]) {
   const key = frames.join()
   let t = turns.get(key)
   if (!t) {
     const slug = /\/cars\/([a-z0-9-]+)-spin-01\.webp$/.exec(frames[0] ?? '')?.[1]
-    const size = window.innerWidth * window.devicePixelRatio > 1000 ? '' : '-s'
-    t = slug ? { list: Array.from({ length: 72 }, (_, i) => asset(`/turn/${slug}${size}/${String(i).padStart(2, '0')}.webp`)), start: 11 } : { list: frames, start: 3 % frames.length }
+    // The large set, unless the car is drawn with fewer pixels than the small one has.
+    const { innerWidth: w, innerHeight: h, devicePixelRatio: d } = window
+    const size = Math.min(w <= 760 ? w * 0.92 : w * 0.66, h * 1.08) * d > 1150 ? '' : '-s'
+    t = slug ? { list: Array.from({ length: 72 }, (_, i) => asset(`/turn/${slug}${size}/${String(i).padStart(2, '0')}.webp`)), start: 11, stance: stanceOf(`/cars/${slug}-turn.webp`), flow: asset(`/turn/${slug}.move`) }
+      : { list: frames, start: 3 % frames.length, stance: null, flow: null }
     turns.set(key, t)
   }
   return t
+}
+
+/** Where a car stands in its photo, worked out from its tyres. Angles in degrees, metres for the car, percent of the picture for the rest. */
+export interface Stance { turn: number; tilt: number; dist: number; scale: number; x: number; y: number; car: number[]; fixed?: boolean }
+const { cars: SIZES, photos: STANCES } = stances as unknown as { cars: Record<string, number[]>; photos: Record<string, [number, number, number, number, number, number]> }
+export function stanceOf(src: string): Stance | null {
+  const [, name = '', slug = ''] = /\/cars\/(([a-z0-9-]+)-[a-z]+)\.webp$/.exec(src) ?? []
+  const p = STANCES[name], car = SIZES[name] ?? SIZES[slug]
+  return p && car ? { turn: p[0], tilt: p[1], dist: p[2], scale: p[3], x: p[4], y: p[5], car, ...(name.endsWith('-turn') && { fixed: true }) } : null
 }
 export const localPhotos = (c: Car): Car => ({ ...c, photo_front: own(c.photo_front), photo_side: own(c.photo_side), photo_rear: own(c.photo_rear), photo_cutout: own(c.photo_cutout), spin: c.spin?.map(asset) ?? null })
 /** Shipped photos are transparent cut-outs, and so are uploads the dashboard marked "-cut-". Other uploads are ordinary pictures. */
