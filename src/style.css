@@ -154,7 +154,7 @@ h1:focus, h2:focus { outline: none; }
 .ground { position: absolute; left: 50%; top: var(--y); width: 0; height: 0; perspective: var(--far); perspective-origin: 0 0; }
 .ground > * { position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size); max-width: none; border-radius: 50%; }
 .ground > i { background: #141416; transform: rotateX(var(--tilt)) translateZ(var(--rim)); box-shadow: 0 0 2rem 0.4rem rgb(255 255 255 / 0.22), 0 0 8rem 2rem rgb(255 255 255 / 0.12); }
-.ground > svg { transform: rotateX(var(--tilt)) rotateZ(var(--turn)); overflow: visible; will-change: transform; }
+.ground > svg { transform: rotateX(var(--tilt)) rotateZ(var(--turn)); overflow: visible; }
 .ground stop:nth-child(1) { stop-color: #55555c; }
 .ground stop:nth-child(2) { stop-color: #2c2c31; }
 .ground stop:nth-child(3) { stop-color: #3a3a40; }
@@ -164,10 +164,9 @@ h1:focus, h2:focus { outline: none; }
 .ground .shade { fill: #000; opacity: 0.8; }
 .ground g { fill: #000; }
 /* In the showroom one ramp serves all the photos of a car, so it turns and tips to the next camera angle. */
-.showroom .swap > .ground { transition: top 0.5s var(--out), perspective 0.5s var(--out); }
-.showroom .swap > .ground > * { transition: transform 0.5s var(--out), width 0.5s var(--out), height 0.5s var(--out), left 0.5s var(--out), top 0.5s var(--out); }
 .stand { position: absolute; inset: 0; }
-.set-car { position: absolute; left: 50%; bottom: 13%; width: min(66vw, 108svh, 78rem); aspect-ratio: 5 / 3; translate: -50% 4%; container-type: size; filter: brightness(calc(0.1 + 0.9 * var(--lit))); }
+.set-car { position: absolute; left: 50%; bottom: 13%; width: min(66vw, 108svh, 78rem); aspect-ratio: 5 / 3; translate: -50% 4%; container-type: size; }
+.dim .set-car { filter: brightness(calc(0.1 + 0.9 * var(--lit))); }
 .swap, .frame { position: absolute; inset: 0; }
 /* One photo leaves before the next arrives, so two cars are never drawn over each other. */
 .frame { opacity: 0; transition: opacity 0.14s; }

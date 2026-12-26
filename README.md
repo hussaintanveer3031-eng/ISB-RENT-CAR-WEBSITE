@@ -14,7 +14,7 @@ Built with React, TypeScript, three.js and Supabase.
 - `src/three/car.ts` builds the 3D cars in code, one per body type. `public/models` holds pictures of them, shown only for a car with no photo at all.
 - `Proof.tsx` shows real reviews and office photos from the dashboard, and nothing until there are some.
 - Services, common questions, the address and the site's own address and description are plain JSON in `src/data` (`services`, `faq`, `business`, `site`). The pages, the search engine text and the sitemap all read the same files.
-- `src/components/Spin.tsx` turns a car from 72 pictures in `public/turn/<car>` (and a small set in `<car>-s`). A car gets it when the `spin` column in the database holds `/cars/<car>-spin-01.webp`. Other cars slide between their photos (`Turn.tsx`).
+- `src/components/Spin.tsx` turns a car from the pictures in `public/turn/<car>` (288 for large screens, and 144 smaller ones in `<car>-s`). A car gets it when the `spin` column in the database holds `/cars/<car>-spin-01.webp`. Other cars slide between their photos (`Turn.tsx`).
 - Some photos are free to use only if the photographer is named. `src/components/Credit.tsx` shows that line on those cars, from `src/data/photo-sources.json`. Keep it as long as those photos are used.
 - `supabase/migrations` holds the database schema and `supabase/seed.sql` the first car list.
 - `vercel.json` sets the security headers. On another host, set the same ones there.
@@ -44,4 +44,4 @@ Built with React, TypeScript, three.js and Supabase.
 
 `src/data/stance.json` holds, for every photo in `public/cars`, the camera angle and the spot where the car meets the ground (worked out from its tyres), plus the car's length, width, wheelbase and track. `Ground.tsx` draws the ramp and the shadow with that same camera, so the tyres always touch it. A new photo without an entry gets a plain three-quarter ramp.
 
-`public/turn/<car>` is a set of 72 pictures, one every 5 degrees, and `<car>.move` says how each point moves between two pictures. `turntable.ts` uses both to turn the car smoothly at any angle.
+The turntable pictures already have the shadow and the tyre marks under the car, so the ramp itself stays still while the car turns. `turntable.ts` only ever draws one finished picture, and unpacks the next ones away from the main thread. Keep it that way: mixing pictures while the car turns made slower computers lag.

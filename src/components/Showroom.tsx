@@ -34,7 +34,9 @@ export default function Showroom({ cars }: { cars: Car[] }) {
         if (!el) return
         const b = el.getBoundingClientRect(), p = -b.top / Math.max(1, b.height - window.innerHeight)
         // Lights come up as the section rises into view and are full by the time it fills the screen.
-        el.style.setProperty('--lit', String(Math.min(1, Math.max(0, (p + 0.32) / 0.32))))
+        const lit = Math.min(1, Math.max(0, (p + 0.32) / 0.32))
+        el.style.setProperty('--lit', String(lit))
+        el.classList.toggle('dim', lit < 1)
         setTurn(Math.min(1, Math.max(0, (p - 0.08) / 0.8)))
       })
     }

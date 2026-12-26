@@ -63,8 +63,8 @@ export interface Car {
 export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/^\//, '')
 const own = (src: string | null | undefined) => (src?.startsWith('/') ? asset(src) : (src ?? null))
 /** The database keeps shipped photos as "/cars/...", so point them at wherever the site is hosted. */
-/** Cars photographed all the way round have 72 smooth pictures under /turn, at two sizes. Any other set is used as it is. */
-const turns = new Map<string, { list: string[]; start: number; stance: Stance | null; flow: string | null }>()
+/** Cars photographed all the way round have a set of pictures under /turn, at two sizes, each with the shadow under the car (`baked`). Any other set is used as it is. */
+const turns = new Map<string, { list: string[]; start: number; stance: Stance | null; baked: boolean }>()
 export function turnOf(frames: string[]) {
   const key = frames.join()
   let t = turns.get(key)
@@ -72,9 +72,11 @@ export function turnOf(frames: string[]) {
     const slug = /\/cars\/([a-z0-9-]+)-spin-01\.webp$/.exec(frames[0] ?? '')?.[1]
     // The large set, unless the car is drawn with fewer pixels than the small one has.
     const { innerWidth: w, innerHeight: h, devicePixelRatio: d } = window
-    const size = Math.min(w <= 760 ? w * 0.92 : w * 0.66, h * 1.08) * d > 1150 ? '' : '-s'
-    t = slug ? { list: Array.from({ length: 72 }, (_, i) => asset(`/turn/${slug}${size}/${String(i).padStart(2, '0')}.webp`)), start: 11, stance: stanceOf(`/cars/${slug}-turn.webp`), flow: asset(`/turn/${slug}.move`) }
-      : { list: frames, start: 3 % frames.length, stance: null, flow: null }
+    const large = Math.min(w <= 760 ? w * 0.92 : w * 0.66, h * 1.08) * d > 1050
+    // 288 pictures for a large screen, 144 for a small one. They start at the front three-quarter view.
+    const n = large ? 288 : 144
+    t = slug ? { list: Array.from({ length: n }, (_, i) => asset(`/turn/${slug}${large ? '' : '-s'}/${String(i).padStart(3, '0')}.webp`)), start: (n * 11) / 72, stance: stanceOf(`/cars/${slug}-turn.webp`), baked: true }
+      : { list: frames, start: 3 % frames.length, stance: null, baked: false }
     turns.set(key, t)
   }
   return t

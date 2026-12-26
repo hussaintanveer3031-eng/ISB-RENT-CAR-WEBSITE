@@ -21,32 +21,41 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
   useEffect(() => {
     const el = canvas.current!
     let renderer: THREE.WebGLRenderer
-    try { renderer = makeRenderer(el) } catch { setFailed(true); return }
+    // Flat photos have soft edges of their own, so edge smoothing would only cost time.
+    try { renderer = makeRenderer(el, false) } catch { setFailed(true); return }
     renderer.toneMapping = THREE.NoToneMapping
     const still = reducedMotion()
     const scene = new THREE.Scene()
     scene.fog = new THREE.Fog('#1c1c1f', 9, 46)
     const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 140)
-    const loader = new THREE.TextureLoader()
-    const geo = new THREE.PlaneGeometry(1, 1)
+    // Photos are unpacked away from the main thread, so a new one never holds up the scroll.
+    const loader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+    const geo = new THREE.PlaneGeometry(1, 1), finer = { value: -0.7 }
     const items: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; i: number; angle: number; r: number; z: number; phase: number; car: Car }[] = []
 
-    const dress = (t: THREE.Texture) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy() }
+    const photo = (src: string, then: (t: THREE.Texture) => void, failed?: () => void) => loader.load(src, (b) => {
+      if (!live) return b.close()
+      const t = new THREE.Texture(b)
+      t.flipY = false
+      t.colorSpace = THREE.SRGBColorSpace
+      t.anisotropy = 2
+      t.needsUpdate = true
+      t.addEventListener('dispose', () => b.close())
+      then(t)
+    }, undefined, failed)
     /** Close to the camera a car gets its full-size photo. Once it has gone past, that memory is freed. */
     let loading = 0, live = true
     const sharpen = (it: (typeof items)[number], close: boolean, gone: boolean) => {
       const { userData } = it.mesh, m = it.mesh.material, src = it.car.photo_cutout
-      if (close && !userData.full && src && userData.ready && loading < 3) {
+      if (close && !userData.full && src && userData.ready && loading < 1) {
         loading++
         userData.full = 'loading'
-        loader.load(src, (t) => {
+        photo(src, (t) => {
           loading--
-          if (!live) return t.dispose()
-          dress(t)
           renderer.initTexture(t)
           userData.full = t
           m.map = t
-        }, undefined, () => { loading--; userData.full = 'none' })
+        }, () => { loading--; userData.full = 'none' })
       } else if (gone && userData.full instanceof THREE.Texture && m.opacity < 0.01) {
         m.map = userData.small as THREE.Texture
         userData.full.dispose()
@@ -58,12 +67,11 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     const rank = (c: Car) => { const i = LEAD.indexOf(c.slug); return i < 0 || !c.photo_cutout ? LEAD.length : i }
     const order = [...cars].sort((a, b) => rank(a) - rank(b) || Number(!!b.photo_cutout) - Number(!!a.photo_cutout) || Number(b.featured) - Number(a.featured) || a.sort - b.sort)
     order.forEach((car, i) => {
-      const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-      // Take a slightly finer step of the picture than usual, so a moving car keeps its edges.
-      mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.7 )')) }
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, alphaTest: 0.004, depthWrite: false })
+      // Take a slightly finer step of the picture than usual, so a moving car keeps its edges. A slow computer skips this.
+      mat.onBeforeCompile = (sh) => { sh.uniforms.finer = finer; sh.fragmentShader = 'uniform float finer;\n' + sh.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, finer )')) }
       const mesh = new THREE.Mesh(geo, mat)
-      loader.load(floating(car), (t) => {
-        dress(t)
+      photo(floating(car), (t) => {
         mesh.userData.small = t
         mat.map ??= t
         mat.needsUpdate = true
@@ -129,6 +137,7 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     }
 
     const clock = new THREE.Timer()
+    let last = 0, slow = 16, wait = 0
     const frame = (now: number) => {
       raf = visible ? requestAnimationFrame(frame) : 0
       clock.update(now)
@@ -148,12 +157,24 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
         it.mesh.rotation.set(0, Math.sin(t * 0.35 + it.phase) * 0.16 - Math.cos(a) * 0.22, Math.sin(t * 0.5 + it.phase) * 0.025)
         const goal = it.mesh.userData.ready ? clamp((near - 2.5) / 1.6, 0, 1) * (lead ? 1 : clamp((scroll - 0.02) / 0.1, 0, 1)) : 0
         // Its width on the screen in real pixels tells which photo it needs.
-        sharpen(it, near > 2 && (it.mesh.scale.x * zoom) / near > 380, near < 1 || near > 16)
+        sharpen(it, near > 2 && (it.mesh.scale.x * zoom) / near > (finer.value ? 520 : 740), near < 1 || near > 16)
         const m = it.mesh.material
         m.opacity += (goal - m.opacity) * (still ? 1 : Math.min(1, dt * 4))
         m.color.setScalar(it === hover ? 1.12 : 1)
+        it.mesh.visible = m.opacity > 0.004
       }
       renderer.render(scene, camera)
+      // On a slow computer an even flow matters more than the last pixel: draw fewer of them, but never
+      // fewer than one for each point of the page, which would look soft.
+      const ms = now - last
+      last = now
+      if (ms < 120) slow += (ms - slow) * 0.06
+      if (slow > 24 && ++wait > 25) {
+        finer.value = 0
+        if (renderer.getPixelRatio() > 1) renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.8))
+        renderer.setSize(el.clientWidth, el.clientHeight, false)
+        wait = 0
+      }
     }
     resize()
     const ro = new ResizeObserver(resize)

@@ -42,8 +42,8 @@ export function contactShadow(len: number, width: number, opacity = 0.75) {
   return m
 }
 
-export function makeRenderer(canvas: HTMLCanvasElement) {
-  const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+export function makeRenderer(canvas: HTMLCanvasElement, antialias = true) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias, alpha: true, powerPreference: 'high-performance' })
   r.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   r.toneMapping = THREE.ACESFilmicToneMapping
   r.toneMappingExposure = 1
