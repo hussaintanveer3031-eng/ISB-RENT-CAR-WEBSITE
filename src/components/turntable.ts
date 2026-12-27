@@ -73,6 +73,8 @@ export function painter(canvas: HTMLCanvasElement, list: string[], ready: () => 
       for (const k of bitmaps.keys()) if (best < 0 || gap(k) < gap(best)) best = k
       if (best < 0 && blobs.some(Boolean)) { wanted.unshift(blobs.reduce((x, b, k) => (b && (x < 0 || gap(k) < gap(x)) ? k : x), -1)); decode() }
       if (best < 0 || best === shown) return
+      // Once the car has stopped, a slightly closer picture that arrives late must not make it twitch.
+      if (!v && shown >= 0 && gap(shown) <= n / 120) return
       const b = bitmaps.get(best)!
       if (canvas.width !== b.width) { canvas.width = b.width; canvas.height = b.height } else g.clearRect(0, 0, b.width, b.height)
       g.drawImage(b, 0, 0)
