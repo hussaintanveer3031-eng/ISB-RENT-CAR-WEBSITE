@@ -159,16 +159,14 @@ h1:focus, h2:focus { outline: none; }
 .set-word { position: absolute; left: 61%; top: 15%; width: min(62vw, 74rem); max-width: none; translate: -50% 0; overflow: visible; opacity: calc(0.1 + 0.9 * var(--lit)); }
 .set-word text { font-size: 170px; font-weight: 760; font-stretch: 125%; fill: rgb(255 255 255 / 0.13); stroke: rgb(255 255 255 / 0.42); stroke-width: 1.4; }
 /* The ramp: a true circle, tipped back by the camera angle of the photo that stands on it. */
-.ground { position: absolute; left: 50%; top: var(--y); width: 0; height: 0; perspective: var(--far); perspective-origin: 0 0; }
-.ground > * { position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size); max-width: none; border-radius: 50%; }
-.ground > i { background: #141416; transform: rotateX(var(--tilt)) translateZ(var(--rim)); box-shadow: 0 0 2rem 0.4rem rgb(255 255 255 / 0.22), 0 0 8rem 2rem rgb(255 255 255 / 0.12); }
-.ground > svg { transform: rotateX(var(--tilt)) rotateZ(var(--turn)); overflow: visible; }
+.ground { position: absolute; left: 0; top: var(--y); width: 100%; aspect-ratio: 1; translate: 0 -50%; overflow: visible; pointer-events: none; }
+.ground .rim { fill: #141416; filter: drop-shadow(0 0 1rem rgb(255 255 255 / 0.24)) drop-shadow(0 0 3rem rgb(255 255 255 / 0.12)); }
 .ground stop:nth-child(1) { stop-color: #55555c; }
 .ground stop:nth-child(2) { stop-color: #2c2c31; }
 .ground stop:nth-child(3) { stop-color: #3a3a40; }
-.ground .top { stroke: rgb(255 255 255 / 0.6); stroke-width: 2.5; }
-.ground .groove, .ground .marks { fill: none; stroke: #0b0b0d; stroke-width: 3; }
-.ground .marks { stroke: rgb(255 255 255 / 0.42); stroke-width: 7; }
+.ground .top { stroke: rgb(255 255 255 / 0.5); stroke-width: 1.2; }
+.ground .groove { fill: none; stroke: #0b0b0d; stroke-width: 1.3; }
+.ground .marks { fill: rgb(255 255 255 / 0.42); }
 .ground .shade { fill: #000; opacity: 0.8; }
 .ground g { fill: #000; }
 /* In the showroom one ramp serves all the photos of a car, so it turns and tips to the next camera angle. */
@@ -331,13 +329,13 @@ h1:focus, h2:focus { outline: none; }
 .day .set { background: #d9d9d6; }
 .day .set-wall { background: radial-gradient(70% 60% at 50% 40%, #fff, #e2e2df 60%, transparent 90%), linear-gradient(transparent 62%, #cfcfcb 62.2%, #bdbdb8); }
 .day .set-word text { fill: rgb(0 0 0 / 0.06); stroke: rgb(0 0 0 / 0.3); }
-.day .ground > i { background: #a9a9a4; box-shadow: 0 0 4rem 1rem rgb(255 255 255 / 0.7); }
+.day .ground .rim { fill: #a9a9a4; filter: drop-shadow(0 0 2rem rgb(255 255 255 / 0.7)); }
 .day .ground stop:nth-child(1) { stop-color: #f4f4f1; }
 .day .ground stop:nth-child(2) { stop-color: #deded9; }
 .day .ground stop:nth-child(3) { stop-color: #fff; }
 .day .ground .top { stroke: #fff; }
 .day .ground .groove { stroke: #c4c4bf; }
-.day .ground .marks { stroke: rgb(0 0 0 / 0.35); }
+.day .ground .marks { fill: rgb(0 0 0 / 0.35); }
 .day .ground .shade { opacity: 0.5; }
 .day .car-title, .day .crumb, .day .car-title span { color: #131315; }
 .day::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 6rem; background: linear-gradient(rgb(10 10 11 / 0.85), transparent); pointer-events: none; }

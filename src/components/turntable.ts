@@ -12,14 +12,14 @@ export interface Painter {
 }
 
 const AHEAD = 16 // pictures unpacked in the direction of the turn
-const KEEP = 24 // unpacked pictures kept near the car, on top of the one in every 15 degrees that always stays
+const KEEP = 24 // unpacked pictures kept near the car, on top of the real photos, one in every `stay`, which always stay
 
-export function painter(canvas: HTMLCanvasElement, list: string[], ready: () => void): Painter {
-  const n = list.length, g = canvas.getContext('2d')!, stay = Math.max(1, Math.round(n / 24))
+export function painter(canvas: HTMLCanvasElement, list: string[], stay: number, ready: () => void): Painter {
+  const n = list.length, g = canvas.getContext('2d')!
   const blobs: (Blob | undefined)[] = list.map(() => undefined), tried = new Set<number>()
   const bitmaps = new Map<number, ImageBitmap>(), busy = new Set<number>()
   const stopped = new AbortController()
-  let live = true, now = 0, shown = -1, wanted: number[] = []
+  let live = true, now = 0, shown = -1, sharp = false, light = Infinity, wanted: number[] = []
   const wrap = (i: number) => ((i % n) + n) % n
   const gap = (i: number) => { const d = Math.abs(i - now) % n; return Math.min(d, n - d) }
 
@@ -72,13 +72,19 @@ export function painter(canvas: HTMLCanvasElement, list: string[], ready: () => 
       let best = -1
       for (const k of bitmaps.keys()) if (best < 0 || gap(k) < gap(best)) best = k
       if (best < 0 && blobs.some(Boolean)) { wanted.unshift(blobs.reduce((x, b, k) => (b && (x < 0 || gap(k) < gap(x)) ? k : x), -1)); decode() }
-      if (best < 0 || best === shown) return
+      const rest = !v
+      if (best < 0 || (best === shown && (sharp || !rest))) return
       // Once the car has stopped, a slightly closer picture that arrives late must not make it twitch.
-      if (!v && shown >= 0 && gap(shown) <= n / 120) return
+      if (rest && best !== shown && shown >= 0 && gap(shown) <= n / 120 && gap(best) >= 0.5) return
       const b = bitmaps.get(best)!
-      if (canvas.width !== b.width) { canvas.width = b.width; canvas.height = b.height } else g.clearRect(0, 0, b.width, b.height)
-      g.drawImage(b, 0, 0)
+      // The real photos are larger than the rest. They get their full size once the car rests, because changing the size of
+      // the canvas on the move costs time.
+      light = Math.min(light, b.width)
+      const w = rest ? b.width : light, h = Math.round((w * b.height) / b.width)
+      if (canvas.width !== w) { canvas.width = w; canvas.height = h } else g.clearRect(0, 0, w, h)
+      g.drawImage(b, 0, 0, w, h)
       shown = best
+      sharp = w === b.width
     },
     stop() {
       live = false
