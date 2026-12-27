@@ -19,7 +19,7 @@ export default function Showroom({ cars }: { cars: Car[] }) {
 
   // The full-size photos wait until the section is about one screen away.
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io.disconnect() } }, { rootMargin: '120% 0px' })
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io.disconnect() } }, { rootMargin: '200% 0px' })
     if (box.current) io.observe(box.current)
     return () => io.disconnect()
   }, [])
@@ -83,7 +83,7 @@ export default function Showroom({ cars }: { cars: Car[] }) {
         <div className="strip" role="group" aria-label="Choose a car">
           {list.map((c) => (
             <button key={c.slug} type="button" aria-pressed={c === car} onClick={() => setSlug(c.slug)}>
-              <img src={cover(c)} alt="" width="640" height="384" /><span>{c.name}</span><small>{c.price_day ? pkr(c.price_day) : 'On call'}</small>
+              <img src={cover(c)} alt="" loading="lazy" width="640" height="384" /><span>{c.name}</span><small>{c.price_day ? pkr(c.price_day) : 'On call'}</small>
             </button>
           ))}
         </div>

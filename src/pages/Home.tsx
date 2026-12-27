@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Proof from '../components/Proof'
 import Showroom from '../components/Showroom'
 import { TripSearch } from '../components/TripFields'
 import TypePanels from '../components/TypePanels'
 import { Arrow, CarCard, Carousel, Faq, Reveal, Steps } from '../components/ui'
-import { isCutout, pkr, SERVICES, useBusiness, useCars, useTitle } from '../lib'
+import site from '../data/site.json'
+import { asset, isCutout, pkr, SERVICES, useBusiness, useCars, useTitle } from '../lib'
 
 const FloatingFleet = lazy(() => import('../three/FloatingFleet'))
 
@@ -31,6 +32,10 @@ export default function Home() {
     return () => window.removeEventListener('scroll', on)
   }, [])
 
+  // A new price must not restart the 3D scene, so it only sees a new list when the cars or their photos change.
+  const look = JSON.stringify(cars?.map((c) => [c.slug, c.photo_cutout, c.featured, c.sort]))
+  const fleet = useMemo(() => cars, [look])
+  const [flying, setFlying] = useState(false)
   const featured = cars?.filter((c) => c.featured) ?? []
   const lowest = cars && Math.min(...cars.flatMap((c) => c.price_day ?? []))
   const makes = [...new Set(cars?.map((c) => c.make))]
@@ -39,7 +44,9 @@ export default function Home() {
     <>
       <section className="hero" ref={hero}>
         <div className="pin">
-          {cars && <Suspense><FloatingFleet cars={cars} track={hero} /></Suspense>}
+          {fleet && <Suspense><FloatingFleet cars={fleet} track={hero} onReady={() => setFlying(true)} /></Suspense>}
+          {/* The first car, as a plain picture in the same place, until the 3D scene has it. */}
+          <img className={`poster ${flying ? 'off' : ''}`} src={asset(`/cars/${site.lead[0]}-front-640.webp`)} alt="" width="640" height="384" />
           <div className="hero-copy" ref={copy}>
             <div className="wrap">
               <h1><span>Every road out of</span> <span>Islamabad starts here</span></h1>

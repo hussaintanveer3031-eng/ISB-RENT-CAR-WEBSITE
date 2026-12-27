@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
-import { stanceOf } from '../lib'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { stanceOf, thumb } from '../lib'
 import Ground, { placed } from './Ground'
 
 /** The set every hero car stands on: wall light and the maker's name behind the car. The ramp comes with the car, because each photo has its own camera angle. */
@@ -15,15 +15,16 @@ export default function Studio({ word, children, className = '' }: { word: strin
   )
 }
 
-/** A cut-out photo, moved so that its tyres stand on the middle of the ramp. */
+/** A cut-out photo, moved so that its tyres stand on the middle of the ramp. The small version shows until the full one is here. */
 export function Stand({ src, alt, name, ground = true }: { src: string; alt: string; name?: string; ground?: boolean }) {
   const at = stanceOf(src), put = placed(at)
+  const [full, setFull] = useState('')
   const style = at ? { transformOrigin: `${at.x}% ${at.y}%`, transform: `translate(${50 - at.x}%, ${put.y - at.y}%) scale(${put.zoom})` } : undefined
   return (
     <>
       {ground && <Ground stance={at} />}
       <div className="stand" style={style as CSSProperties}>
-        <img src={src} alt={alt} width="1800" height="1080" style={name ? { viewTransitionName: name } : undefined} />
+        <img src={src} alt={alt} width="1800" height="1080" onLoad={() => setFull(src)} style={{ ...(name && { viewTransitionName: name }), ...(full !== src && { background: `url("${thumb(src)}") center / contain no-repeat` }) }} />
       </div>
     </>
   )

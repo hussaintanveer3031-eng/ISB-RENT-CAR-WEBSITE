@@ -8,7 +8,7 @@ import Studio from '../components/Studio'
 import { When } from '../components/TripFields'
 import Turn from '../components/Turn'
 import { CarCard, Carousel, Reveal, viewsOf } from '../components/ui'
-import { askAbout, nowInPakistan, pkr, priceLabel, SITE, thumb, useBooked, useBusiness, useCars, useFacts, useTitle, useTrip } from '../lib'
+import { askAbout, nowInPakistan, pkr, priceLabel, SITE, thumb, useBooked, useBusiness, useCars, useFacts, useTitle, useSite, useTrip } from '../lib'
 import type { View } from '../three/CarStage'
 
 const CarStage = lazy(() => import('../three/CarStage'))
@@ -32,6 +32,7 @@ export default function CarPage() {
   const { slug } = useParams()
   const go = useNavigate()
   const cars = useCars()
+  const { live } = useSite()
   const { chat } = useBusiness()
   const { trip } = useTrip()
   const booked = useBooked(trip)
@@ -45,7 +46,8 @@ export default function CarPage() {
     ...(car.price_day && { offers: { '@type': 'Offer', url: `${SITE}/fleet/${car.slug}`, price: car.price_day, priceCurrency: 'PKR', availability: 'https://schema.org/InStock', businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut', priceSpecification: { '@type': 'UnitPriceSpecification', price: car.price_day, priceCurrency: 'PKR', unitCode: 'DAY' }, seller: { '@id': `${SITE}/#business` } } }),
   } : null)
   useEffect(() => { setView(null) }, [slug])
-  if (!cars) return <div className="page" />
+  // A car added on the dashboard since the last visit is only known once the live list is in.
+  if (!cars || (!car && !live)) return <div className="page" />
   if (!car) return <div className="page wrap"><h1>This car is not in the fleet</h1><p><Link className="btn" to="/fleet">See all cars</Link></p></div>
 
   const shots = viewsOf(car).map(([k, , v]) => ({ src: car[k]!, view: v as View }))

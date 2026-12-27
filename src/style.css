@@ -49,7 +49,7 @@ h1:focus, h2:focus { outline: none; }
 .skip:focus { top: 1rem; }
 
 /* The plain copy of a page, for readers without JavaScript. The app replaces it at once, so it waits before it shows. */
-.plain { display: grid; gap: 1.5rem; align-content: start; animation: plain 0s 2.5s both; }
+.plain { display: grid; gap: 1.5rem; align-content: start; animation: plain 0s 6s both; }
 .plain main { display: grid; gap: 1rem; }
 .plain a { text-decoration: underline; }
 @keyframes plain { from { visibility: hidden; } to { visibility: visible; } }
@@ -108,6 +108,14 @@ h1:focus, h2:focus { outline: none; }
 .hero { height: 270svh; }
 .hero .pin { background: radial-gradient(70rem 36rem at 58% 40%, #3a3a3f, #17171a 55%, var(--bg) 82%); }
 .hero-copy { position: absolute; inset: auto 0 0; padding-block: 9rem clamp(1.1rem, 3.5vh, 2.25rem); background: linear-gradient(transparent, rgb(10 10 11 / 0.78) 45%, rgb(10 10 11 / 0.94)); pointer-events: none; }
+.poster { position: absolute; left: calc(50% + min(20.25vw, 6vw + 26.2svh)); top: 44.4%; width: 87.4svh; height: auto; max-width: none; translate: -50% -50%; pointer-events: none; transition: opacity 0.6s 0.35s; }
+.poster.off { opacity: 0; }
+@media (max-aspect-ratio: 1/1) { .poster { left: 50.5%; top: 31.9%; width: 44.1svh; } }
+/* The first screen as it is before the app has started. The app draws the same one, so it must not play its entrance again. */
+.shell { height: 100svh; }
+.shell .hero-copy::after { content: ''; display: block; height: 7.3rem; }
+@media (max-width: 48rem) { .shell .hero-copy::after { height: 17.8rem; } }
+.warm .hero-copy * { animation: none !important; }
 .hero-copy h1 { font-size: clamp(2.35rem, 6.3vw, 6.2rem); line-height: 0.98; }
 .hero-copy h1 span { display: block; }
 .hero-copy .wrap > p { margin-block: 1rem 1.6rem; font-size: 1.125rem; color: #d6d6d8; }

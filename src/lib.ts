@@ -70,9 +70,11 @@ export function turnOf(frames: string[]) {
   let t = turns.get(key)
   if (!t) {
     const slug = /\/cars\/([a-z0-9-]+)-spin-01\.webp$/.exec(frames[0] ?? '')?.[1]
-    // The large set, unless the car is drawn with fewer pixels than the small one has.
     const { innerWidth: w, innerHeight: h, devicePixelRatio: d } = window
-    const large = Math.min(w <= 760 ? w * 0.92 : w * 0.66, h * 1.08) * d > 1050
+    // The large set, unless the car is drawn with fewer pixels than the small one has, or the connection is slow.
+    const net = (navigator as { connection?: { saveData?: boolean; downlink?: number } }).connection
+    const slow = net?.saveData || (net?.downlink ?? 10) < 2.5
+    const large = !slow && Math.min(w <= 760 ? w * 0.92 : w * 0.66, h * 1.08) * d > 1050
     // 288 pictures for a large screen, 144 for a small one. They start at the front three-quarter view.
     const n = large ? 288 : 144
     t = slug ? { list: Array.from({ length: n }, (_, i) => asset(`/turn/${slug}${large ? '' : '-s'}/${String(i).padStart(3, '0')}.webp`)), start: (n * 11) / 72, stance: stanceOf(`/cars/${slug}-turn.webp`), baked: true }
@@ -99,7 +101,8 @@ export const CAR_COLUMNS = 'id,slug,name,make,category,shape,seats,price_day,pri
 
 export interface Site { cars: Car[]; business: Business }
 const SITE_KEY = 'isb-site'
-const lastSite = (): Site => {
+/** What this visitor saw last time, or the copy shipped with the site. The page opens with it and never waits for the database. */
+export const lastSite = (): Site => {
   try { return { cars: BUNDLED, business: BUSINESS, ...(JSON.parse(localStorage.getItem(SITE_KEY) ?? '{}') as Partial<Site>) } } catch { return { cars: BUNDLED, business: BUSINESS } }
 }
 /** Live cars and business details. If the database is down, the last ones this visitor saw, or the copy shipped with the site. */
@@ -115,7 +118,7 @@ export async function loadSite(): Promise<Site> {
   return site
 }
 
-export const SiteContext = createContext<{ cars: Car[] | null; business: Business; reload: () => Promise<void> }>({ cars: null, business: BUSINESS, reload: async () => {} })
+export const SiteContext = createContext<{ cars: Car[] | null; business: Business; live: boolean; reload: () => Promise<void> }>({ cars: null, business: BUSINESS, live: false, reload: async () => {} })
 export const useSite = () => useContext(SiteContext)
 export const useCars = () => useSite().cars
 export function useBusiness() {

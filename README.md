@@ -40,6 +40,10 @@ Built with React, TypeScript, three.js and Supabase.
            i as (insert into private.admin_invites (code_hash) select private.invite_hash(code) from c)
       select code from c;
 
+## How the home page starts
+
+The page never waits for the database. It opens with the cars this visitor saw last time, or with `src/data/cars.json`, and takes the live list when it arrives. So update `cars.json` now and then after larger changes on the dashboard. `scripts/pages.mjs` writes the headline and the first car into `index.html` and asks for the six cars in `site.json` (`lead`) early, and `Home.tsx` shows the first of them as a plain picture until the 3D scene is ready.
+
 ## Cars on the ramp
 
 `src/data/stance.json` holds, for every photo in `public/cars`, the camera angle and the spot where the car meets the ground (worked out from its tyres), plus the car's length, width, wheelbase and track. `Ground.tsx` draws the ramp and the shadow with that same camera, so the tyres always touch it. A new photo without an entry gets a plain three-quarter ramp.

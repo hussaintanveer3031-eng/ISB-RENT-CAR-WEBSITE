@@ -1,28 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import * as THREE from 'three'
+import site from '../data/site.json'
 import { type Car, floating, reducedMotion } from '../lib'
 import { makeRenderer } from './studio'
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5))
 const DEPTH = 2.3
 /** The six cars on the first screen, in order: one large in the middle, the others set round it. */
-const LEAD = ['toyota-fortuner', 'land-cruiser-v8', 'range-rover-velar', 'mercedes-c300', 'audi-a5', 'honda-civic']
+const LEAD = site.lead
 // Place of each lead car as [x, y, z, width] on a wide screen, and then on a phone.
 const WIDE = [[1.2, -0.6, -1.2, 4.6], [-4.7, -0.25, -4.2, 4], [2.6, 2.35, -11, 3.8], [-1.5, 1.6, -9, 3.8], [7.3, 1.85, -10, 3.9], [-9.4, 1.9, -10, 3.9]] as const
 const TALL = [[0.05, 0.25, -1.6, 3.5], [-1.75, 3.1, -7, 2.9], [1.8, 3.2, -7.4, 2.9], [0, 5.2, -12, 3], [3.5, 1.3, -7.5, 2.9], [-3.3, 1.2, -7, 2.9]] as const
 
 /** Every car in the fleet, floating in a spiral. Scrolling the section flies the camera through them. */
-export default function FloatingFleet({ cars, track }: { cars: Car[]; track: React.RefObject<HTMLElement | null> }) {
+export default function FloatingFleet({ cars, track, onReady }: { cars: Car[]; track: React.RefObject<HTMLElement | null>; onReady: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const go = useRef(useNavigate())
+  const ready = useRef(onReady)
+  ready.current = onReady
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const el = canvas.current!
     let renderer: THREE.WebGLRenderer
     // Flat photos have soft edges of their own, so edge smoothing would only cost time.
-    try { renderer = makeRenderer(el, false) } catch { setFailed(true); return }
+    try { renderer = makeRenderer(el, false) } catch { setFailed(true); ready.current(); return }
     renderer.toneMapping = THREE.NoToneMapping
     const still = reducedMotion()
     const scene = new THREE.Scene()
@@ -66,12 +69,15 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     // The best photos open the page. If one is hidden on the dashboard, a featured car takes its place.
     const rank = (c: Car) => { const i = LEAD.indexOf(c.slug); return i < 0 || !c.photo_cutout ? LEAD.length : i }
     const order = [...cars].sort((a, b) => rank(a) - rank(b) || Number(!!b.photo_cutout) - Number(!!a.photo_cutout) || Number(b.featured) - Number(a.featured) || a.sort - b.sort)
+    // The cars on the first screen load first, and the others in the order they fly past.
+    const queue: (() => void)[] = []
+    const next = () => queue.shift()?.()
     order.forEach((car, i) => {
       const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, alphaTest: 0.004, depthWrite: false })
       // Take a slightly finer step of the picture than usual, so a moving car keeps its edges. A slow computer skips this.
       mat.onBeforeCompile = (sh) => { sh.uniforms.finer = finer; sh.fragmentShader = 'uniform float finer;\n' + sh.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, finer )')) }
       const mesh = new THREE.Mesh(geo, mat)
-      photo(floating(car), (t) => {
+      const start = () => photo(floating(car), (t) => {
         mesh.userData.small = t
         mat.map ??= t
         mat.needsUpdate = true
@@ -79,12 +85,16 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
         mesh.userData.ratio = height / width
         size(items[i]!)
         mesh.userData.ready = true
-      })
+        if (i === 0) ready.current()
+        next()
+      }, next)
+      queue.push(start)
       // The rest wait out of sight and stream past in a spiral once you scroll.
       const n = i - LEAD.length
       items.push({ mesh, i, angle: i * GOLDEN + 0.5, r: 3.9 + (i % 5) * 0.6, z: -15 - n * DEPTH * 0.62, phase: i * 1.7, car })
       scene.add(mesh)
     })
+    for (let i = 0; i < LEAD.length; i++) next()
     const far = 15 + (items.length - LEAD.length) * DEPTH * 0.62
 
     // Dust gives the empty space some depth.
@@ -141,7 +151,7 @@ export default function FloatingFleet({ cars, track }: { cars: Car[]; track: Rea
     const frame = (now: number) => {
       raf = visible ? requestAnimationFrame(frame) : 0
       clock.update(now)
-      const t = still ? 0 : clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.05)
+      const t = still ? 0 : clock.getElapsed(), dt = Math.min(clock.getDelta(), 0.25)
       const box = track.current?.getBoundingClientRect()
       const target = box ? clamp(-box.top / Math.max(1, box.height - window.innerHeight), 0, 1) : 0
       scroll += (target - scroll) * (still ? 1 : Math.min(1, dt * 6))

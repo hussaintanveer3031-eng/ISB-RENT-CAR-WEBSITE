@@ -18,6 +18,7 @@ export function painter(canvas: HTMLCanvasElement, list: string[], ready: () => 
   const n = list.length, g = canvas.getContext('2d')!, stay = Math.max(1, Math.round(n / 24))
   const blobs: (Blob | undefined)[] = list.map(() => undefined), tried = new Set<number>()
   const bitmaps = new Map<number, ImageBitmap>(), busy = new Set<number>()
+  const stopped = new AbortController()
   let live = true, now = 0, shown = -1, wanted: number[] = []
   const wrap = (i: number) => ((i % n) + n) % n
   const gap = (i: number) => { const d = Math.abs(i - now) % n; return Math.min(d, n - d) }
@@ -48,7 +49,7 @@ export function painter(canvas: HTMLCanvasElement, list: string[], ready: () => 
       const next = async () => {
         while (live && order.length) {
           const i = order.shift()!
-          try { const r = await fetch(list[i]!); if (r.ok) blobs[i] = await r.blob() } catch { /* the closest picture stands in */ }
+          try { const r = await fetch(list[i]!, { signal: stopped.signal }); if (r.ok) blobs[i] = await r.blob() } catch { /* the closest picture stands in */ }
           if (!live) return
           tried.add(i)
           if (i % stay === 0) { wanted.push(i); decode() }
@@ -79,6 +80,7 @@ export function painter(canvas: HTMLCanvasElement, list: string[], ready: () => 
     },
     stop() {
       live = false
+      stopped.abort()
       for (const b of bitmaps.values()) b.close()
       bitmaps.clear()
     },

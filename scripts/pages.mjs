@@ -1,6 +1,6 @@
 // Finishes a build for GitHub Pages: a page for every address with its own title, text and facts for search engines and
 // AI assistants, a sitemap, link previews, and the security policy Pages cannot send as a header.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const read = (name) => JSON.parse(readFileSync(`src/data/${name}.json`, 'utf8'))
 const [site, business, cars, services, faq] = ['site', 'business', 'cars', 'services', 'faq'].map(read)
@@ -25,14 +25,14 @@ const contact = `<p>ISB Rent A Car, ${text(business.address)}. Phone and WhatsAp
 const nav = `<nav>${[['', 'Home'], ['fleet', 'Fleet and prices'], ['services', 'Services'], ['gallery', 'Gallery'], ['book', 'Book a car'], ['contact', 'Contact']].map(([p, l]) => link(p, l)).join(' ')}</nav>`
 
 /** The body is what a reader without JavaScript gets, which includes most AI crawlers. The app replaces it as it starts. */
-function page(path, title, description, body, facts = []) {
+function page(path, title, description, body, facts = [], head = '', shell = '') {
   const full = title ? `${title} | ISB Rent A Car` : site.title
   const url = `${site.url}/${path}`
   const graph = { '@context': 'https://schema.org', '@graph': [{ '@type': 'WebPage', '@id': url, url, name: full, description, isPartOf: { '@id': `${home}#site` }, about: { '@id': `${home}#business` } }, ...facts] }
   const html = base
     .replace(/<title>.*?<\/title>/, () => `<title>${text(full)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + text(description))
-    .replace('<div id="root"></div>', () => `<div id="root"><div class="plain page wrap">${nav}<main><h1>${text(title || 'Rent a car in Islamabad')}</h1><p>${text(description)}</p>${body}</main>${contact}</div></div>`)
+    .replace('<div id="root"></div>', () => `<div id="root">${shell}<div class="plain page wrap">${nav}<main><h1>${text(title || 'Rent a car in Islamabad')}</h1><p>${text(description)}</p>${body}</main>${contact}</div></div>`)
     .replace('</head>', () => `  <link rel="canonical" href="${url}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ISB Rent A Car" />
@@ -42,17 +42,30 @@ function page(path, title, description, body, facts = []) {
     <meta property="og:image" content="${site.url}/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">${JSON.stringify(graph).replaceAll('<', '\\u003c')}</script>
+    ${head}
   </head>`)
   writeFileSync(`dist/${path || 'index'}.html`, html)
   paths.push(path)
 }
+
+// The home page asks for its first cars, their 3D scene and the typeface right away, instead of finding out about them one by one.
+const root = base.match(/src="([^"]*)assets\/index-/)[1]
+const files = readdirSync('dist/assets')
+const early = [
+  ...files.filter((f) => /^archivo-latin-wdth.*woff2$/.test(f)).map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="${root}assets/${f}" />`),
+  ...files.filter((f) => /^(FloatingFleet|studio)-.*js$/.test(f)).map((f) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="${root}assets/${f}" />`),
+  ...site.lead.slice(1).map((slug) => cars.find((c) => c.slug === slug).photo_cutout.replace(/^\//, root).replace('.webp', '-640.webp')).map((src) => `<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="${src}" />`),
+].join('\n    ')
+
+// What the visitor sees before the app has started: the headline and the first car, where the app will put them.
+const shell = `<div class="hero shell" aria-hidden="true"><div class="pin"><img class="poster" src="${root}cars/${site.lead[0]}-front-640.webp" alt="" width="640" height="384" /><div class="hero-copy"><div class="wrap"><h1><span>Every road out of</span> <span>Islamabad starts here</span></h1><p>${cars.length} cars for rent in Islamabad, from a city hatchback to a 4x4 or a coaster.</p></div></div></div></div>`
 
 mkdirSync('dist/fleet', { recursive: true })
 mkdirSync('dist/services', { recursive: true })
 const serviceList = ul(services.map((s) => `${link(`services/${s.slug}`, s.name)}: ${text(s.short)}`))
 const carList = ul(cars.map(carLine))
 const itemList = { '@type': 'ItemList', name: 'Cars for rent in Islamabad', numberOfItems: cars.length, itemListElement: cars.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, url: `${site.url}/fleet/${c.slug}` })) }
-page('', '', site.description, `<h2>Services</h2>${serviceList}<h2>Cars</h2>${carList}<h2>Questions</h2>${qa(faq)}`, [questions(faq)])
+page('', '', site.description, `<h2>Services</h2>${serviceList}<h2>Cars</h2>${carList}<h2>Questions</h2>${qa(faq)}`, [questions(faq)], early, shell)
 page('fleet', 'Cars for rent in Islamabad, with prices', 'Every car we rent in Islamabad, with photos, seats and daily prices in rupees: Alto, Corolla, Civic, Prado, Fortuner, Hiace, Coaster, Mercedes and Audi.', carList, [itemList, crumbs(['Fleet', 'fleet'])])
 page('services', 'Car rental services in Islamabad', 'Cars in Islamabad for wedding events, corporate meetings, farewells, airport transfers, northern tours, trips to other cities and daily rental.', serviceList + qa(faq), [crumbs(['Services', 'services'])])
 for (const s of services) {

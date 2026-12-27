@@ -63,7 +63,11 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
     const first = Math.round(wrap(st.at, n)) % n, order = new Set<number>([first])
     for (const parts of [24, 72, 144, ...(told ? [] : [n])]) {
       const gap = Math.max(1, Math.round(n / parts)), from = Math.floor(first / gap) * gap
-      for (let i = 0; i < n; i += gap) order.add((from + i) % n)
+      // On the home page the car only turns from its front to its rear, which is half the set.
+      for (let i = 0; i < n; i += gap) {
+        const k = (from + i) % n
+        if (!told || Math.abs(k - n / 2) <= n / 4) order.add(k)
+      }
     }
     paint.load([...order])
 
