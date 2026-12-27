@@ -64,7 +64,7 @@ export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/
 const own = (src: string | null | undefined) => (src?.startsWith('/') ? asset(src) : (src ?? null))
 /** The database keeps shipped photos as "/cars/...", so point them at wherever the site is hosted. */
 /** Cars photographed all the way round have a set of pictures under /turn, at two sizes, each with the shadow under the car (`baked`). Any other set is used as it is. */
-const turns = new Map<string, { list: string[]; start: number; stance: Stance | null; baked: boolean; stop: number }>()
+const turns = new Map<string, { list: string[]; start: number; stance: Stance | null; baked: boolean; stop: number; angles?: number[] }>()
 export function turnOf(frames: string[]) {
   const key = frames.join()
   let t = turns.get(key)
@@ -77,7 +77,7 @@ export function turnOf(frames: string[]) {
     const large = !slow && Math.min(w <= 760 ? w * 0.92 : w * 0.66, h * 1.08) * d > 1050
     // 288 pictures for a large screen, 144 for a small one. Every 24th (or 12th) is a real photo, and the rest only carry the movement between two of them.
     const n = large ? 288 : 144
-    t = slug ? { list: Array.from({ length: n }, (_, i) => asset(`/turn/${slug}${large ? '' : '-s'}/${String(i).padStart(3, '0')}.webp`)), start: n / 12, stance: stanceOf(`/cars/${slug}-turn.webp`), baked: true, stop: n / 12 }
+    t = slug ? { list: Array.from({ length: n }, (_, i) => asset(`/turn/${slug}${large ? '' : '-s'}/${String(i).padStart(3, '0')}.webp`)), start: n / 12, stance: stanceOf(`/cars/${slug}-turn.webp`), baked: true, stop: n / 12, angles: TURNS[slug] }
       : { list: frames, start: 3 % frames.length, stance: null, baked: false, stop: 1 }
     turns.set(key, t)
   }
@@ -86,7 +86,7 @@ export function turnOf(frames: string[]) {
 
 /** Where a car stands in its photo, worked out from its tyres. Angles in degrees, metres for the car, percent of the picture for the rest. */
 export interface Stance { turn: number; tilt: number; dist: number; scale: number; x: number; y: number; car: number[]; fixed?: boolean }
-const { cars: SIZES, photos: STANCES } = stances as unknown as { cars: Record<string, number[]>; photos: Record<string, [number, number, number, number, number, number]> }
+const { cars: SIZES, photos: STANCES, turns: TURNS } = stances as unknown as { cars: Record<string, number[]>; photos: Record<string, [number, number, number, number, number, number]>; turns: Record<string, number[]> }
 export function stanceOf(src: string): Stance | null {
   const [, name = '', slug = ''] = /\/cars\/(([a-z0-9-]+)-[a-z]+)\.webp$/.exec(src) ?? []
   const p = STANCES[name], car = SIZES[name] ?? SIZES[slug]

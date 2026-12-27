@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { reducedMotion, turnOf } from '../lib'
-import Ground from './Ground'
+import Ground, { ringPainter } from './Ground'
 import { painter } from './turntable'
 
-const REST = 1500, GLIDE = 1000 // how long the slow turn stays on a photo, and how long it takes to the next, in milliseconds
+const REST = 750, GLIDE = 850 // how long the slow turn stays on a photo, and how long it takes to the next, in milliseconds
 const wrap = (i: number, n: number) => ((i % n) + n) % n
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2)
 /** Follows the hand, but holds on to each photo for a moment, so the pictures in between are only seen on the move. */
@@ -20,8 +20,8 @@ interface Motion { at: number; from: number; goal: number | null; t0: number; ms
  * photo by photo. With `once` it makes one turn, then waits. With `to` it goes from front (0) to rear (1) as told.
  */
 export default function Spin({ frames, name, once = false, to }: { frames: string[]; name: string; once?: boolean; to?: number }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const { list, start, stance, baked, stop } = turnOf(frames)
+  const canvas = useRef<HTMLCanvasElement>(null), ring = useRef<HTMLCanvasElement>(null)
+  const { list, start, stance, baked, stop, angles } = turnOf(frames)
   const n = list.length, told = to !== undefined
   // Position in pictures, the glide it is on (from, goal, start, length), where the hand wants the car, and the photos left to show.
   const s = useRef<Motion>({ at: told ? n / 4 : start, from: 0, goal: null, t0: 0, ms: 1, x: 0, t: 0, v: 0, hand: 0, held: false, idle: 0, left: once ? n / stop : Infinity })
@@ -31,6 +31,12 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
   useEffect(() => {
     const c = canvas.current!, st = s.current
     const paint = painter(c, list, stop, () => wake.current())
+    // The ramp turns with the car: its angle at each real photo is known, and in between it goes on evenly.
+    const turnRing = ring.current && angles ? ringPainter(ring.current, stance) : null
+    const angle = (at: number) => {
+      const k = Math.floor(at / stop), a = angles![k % angles!.length]!, b = angles![(k + 1) % angles!.length]!
+      return a + ((b - a + 360) % 360) * (at / stop - k)
+    }
     // The slow turn goes on when enough of the way to the next photo is here.
     const step = Math.max(1, Math.round(n / 72))
     const ahead = () => { for (let k = 0; k <= stop; k += step) if (!paint.tried(wrap(Math.round(st.at) + k, n))) return false; return true }
@@ -64,6 +70,7 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
       }
       const moving = st.held || st.goal !== null
       paint.draw(wrap(st.at, n), dt && moving ? (st.at - was) / dt : 0)
+      turnRing?.(angle(wrap(st.at, n)))
       if (seen && moving) raf = requestAnimationFrame(tick)
       else {
         last = 0
@@ -90,7 +97,7 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
     const io = new IntersectionObserver(([e]) => { seen = Boolean(e?.isIntersecting); if (seen) { st.idle = Math.max(st.idle, performance.now() + REST); wake.current() } })
     io.observe(c)
     return () => { io.disconnect(); cancelAnimationFrame(raf); clearTimeout(timer); wake.current = () => {}; paint.stop() }
-  }, [list, n, stop, told])
+  }, [list, n, stop, told, angles, stance])
 
   const st = s.current
   useEffect(() => {
@@ -115,7 +122,7 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
     const push = performance.now() - st.t > 80 ? 0 : Math.max(-2 * stop, Math.min(2 * stop, st.v * 220))
     goTo(Math.round((st.at + push) / stop) * stop)
   }
-  if (to !== undefined) return <div className="spin told"><Ground stance={stance} bare={baked} /><canvas ref={canvas} /></div>
+  if (to !== undefined) return <div className="spin told"><Ground stance={stance} ring={baked && ring} /><canvas ref={canvas} /></div>
   return (
     <div className="spin" role="slider" tabIndex={0} aria-label={`Turn the ${name}`} aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round((label / n) * 360)} aria-valuetext={`${Math.round((label / n) * 360)} degrees`}
       onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); Object.assign(st, { held: true, goal: null, x: e.clientX, t: performance.now(), v: 0, hand: st.at }); wake.current() }}
@@ -129,7 +136,7 @@ export default function Spin({ frames, name, once = false, to }: { frames: strin
       }}
       onPointerUp={letGo} onPointerCancel={letGo}
       onKeyDown={(e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); goTo((Math.round((st.goal ?? st.at) / stop) + d) * stop) } }}>
-      <Ground stance={stance} bare={baked} />
+      <Ground stance={stance} ring={baked && ring} />
       <canvas ref={canvas} />
     </div>
   )
